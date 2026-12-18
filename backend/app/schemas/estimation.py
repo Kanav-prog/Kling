@@ -302,6 +302,12 @@ class ScenarioDetailResponse(ScenarioSummaryResponse):
     evaluation: dict[str, Any]
 
 
+class ScenarioCreatedResponse(ScenarioDetailResponse):
+    edit_token: str = Field(
+        description="Cryptographically random edit token returned once at creation; required in X-Scenario-Edit-Token for PATCH and DELETE."
+    )
+
+
 class ComparisonSetCreateRequest(BaseModel):
     title: str = Field(min_length=2, max_length=140)
     scenario_ids: list[uuid.UUID] = Field(min_length=2, max_length=4)

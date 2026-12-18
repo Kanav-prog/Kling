@@ -67,6 +67,38 @@ class UntrustedRepositoryError(CloudwiseError):
         )
 
 
+class ScenarioUnauthorizedError(CloudwiseError):
+    def __init__(self, message: str = "Missing X-Scenario-Edit-Token header required for mutation.") -> None:
+        super().__init__(
+            code="SCENARIO_TOKEN_REQUIRED",
+            message=message,
+            status_code=status.HTTP_401_UNAUTHORIZED,
+        )
+
+
+class ScenarioForbiddenError(CloudwiseError):
+    def __init__(
+        self,
+        message: str = "Invalid scenario edit token. Only the creator can modify or delete this scenario.",
+    ) -> None:
+        super().__init__(
+            code="INVALID_SCENARIO_TOKEN",
+            message=message,
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+
+
+class RateLimitExceededError(CloudwiseError):
+    def __init__(self, retry_after_seconds: int, bucket: str) -> None:
+        super().__init__(
+            code="RATE_LIMIT_EXCEEDED",
+            message=f"Rate limit exceeded for {bucket}. Retry after {retry_after_seconds} seconds.",
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            details={"retry_after_seconds": retry_after_seconds, "bucket": bucket},
+        )
+        self.retry_after_seconds = retry_after_seconds
+
+
 def _error_envelope(code: str, message: str, details: Any = None) -> dict[str, Any]:
     return {
         "error": {
@@ -83,9 +115,13 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(CloudwiseError)
     async def handle_cloudwise_error(_request: Request, exc: CloudwiseError) -> JSONResponse:
+        headers: dict[str, str] = {}
+        if isinstance(exc, RateLimitExceededError):
+            headers["Retry-After"] = str(exc.retry_after_seconds)
         return JSONResponse(
             status_code=exc.status_code,
             content=_error_envelope(exc.code, exc.message, exc.details),
+            headers=headers,
         )
 
     @app.exception_handler(RequestValidationError)

@@ -11,6 +11,7 @@ from app.api.routes.router import api_router
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
+from app.core.rate_limit import SlidingWindowRateLimiter
 from app.core.security import SecurityAndTelemetryMiddleware
 
 
@@ -51,7 +52,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         allow_credentials=True,
         allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
         allow_headers=["*"],
-        expose_headers=["X-Request-ID", "X-Response-Time-Ms"],
+        expose_headers=["X-Request-ID", "X-Response-Time-Ms", "Retry-After"],
     )
     app.add_middleware(
         SecurityAndTelemetryMiddleware,
@@ -60,6 +61,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
 
     register_exception_handlers(app)
     app.state.settings = settings
+    app.state.rate_limiter = SlidingWindowRateLimiter(window_seconds=60.0)
     app.include_router(api_router)
     return app
 

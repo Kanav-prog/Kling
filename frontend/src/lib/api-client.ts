@@ -11,6 +11,7 @@ import type {
   HealthResponse,
   RepoLensRequest,
   RepoLensResponse,
+  ScenarioCreatedResponse,
   ScenarioCreateRequest,
   ScenarioDetailResponse,
   ScenarioSummaryResponse,
@@ -38,7 +39,7 @@ export class ApiRequestError extends Error {
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15000);
+  const timer = setTimeout(() => controller.abort(), 35000);
 
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -112,22 +113,28 @@ export const cloudwiseApi = {
       cache: "no-store",
     }),
   saveScenario: (payload: ScenarioCreateRequest) =>
-    requestJson<ScenarioDetailResponse>("/api/scenarios", {
+    requestJson<ScenarioCreatedResponse>("/api/scenarios", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  updateScenario: (id: string, payload: ScenarioUpdateRequest) =>
+  updateScenario: (id: string, payload: ScenarioUpdateRequest, editToken: string) =>
     requestJson<ScenarioDetailResponse>(`/api/scenarios/${encodeURIComponent(id)}`, {
       method: "PATCH",
+      headers: {
+        "X-Scenario-Edit-Token": editToken,
+      },
       body: JSON.stringify(payload),
     }),
   getSharedScenario: (slug: string) =>
     requestJson<ScenarioDetailResponse>(`/api/scenarios/share/${encodeURIComponent(slug)}`, {
       cache: "no-store",
     }),
-  deleteScenario: (id: string) =>
+  deleteScenario: (id: string, editToken: string) =>
     requestJson<void>(`/api/scenarios/${encodeURIComponent(id)}`, {
       method: "DELETE",
+      headers: {
+        "X-Scenario-Edit-Token": editToken,
+      },
     }),
   createComparisonSet: (payload: ComparisonSetCreateRequest) =>
     requestJson<ComparisonSetResponse>("/api/scenarios/comparisons", {

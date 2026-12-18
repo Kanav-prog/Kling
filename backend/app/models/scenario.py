@@ -42,6 +42,7 @@ class Scenario(Base, TimestampMixin):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     source_module: Mapped[str] = mapped_column(String(32), nullable=False, default="architect")
     is_public: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    edit_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
     workload: Mapped["ScenarioWorkload"] = relationship(
         back_populates="scenario",

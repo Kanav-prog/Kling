@@ -64,7 +64,7 @@ const NAV_ITEMS = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { health, isLoading, error } = useSystemHealth();
+  const { health, isLoading, isColdWaking, error } = useSystemHealth();
 
   const renderNavList = (onNavigate?: () => void) => (
     <nav className="space-y-1 px-3 py-4" aria-label="Primary modules">
@@ -219,7 +219,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 />
                 <span className="font-medium text-[var(--cw-ink-primary)]">
                   {isLoading
-                    ? "Connecting to API..."
+                    ? isColdWaking
+                      ? "Waking cloud engine from cold standby..."
+                      : "Connecting to API..."
                     : error
                     ? "API Offline"
                     : "FastAPI Engine Online"}

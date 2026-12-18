@@ -1,6 +1,9 @@
 """Security middleware, request payload size bounds, and secret scrubbing."""
 
+import hashlib
+import hmac
 import re
+import secrets
 import time
 import uuid
 import logging
@@ -10,6 +13,7 @@ from fastapi import Request, Response, status
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from app.core.errors import ScenarioForbiddenError, ScenarioUnauthorizedError
 from app.core.logging import request_id_ctx
 
 logger = logging.getLogger("cloudwise.http")
@@ -17,8 +21,38 @@ logger = logging.getLogger("cloudwise.http")
 _SECRET_PATTERNS = (
     re.compile(r"(?i)(api[_-]?key|secret|password|passwd|token|authorization)\s*[:=]\s*['\"]?[^\s,'\";]+"),
     re.compile(r"gh[pousr]_[A-Za-z0-9_]{20,}"),
+    re.compile(r"cwt_[A-Za-z0-9_-]{20,}"),
     re.compile(r"postgres(?:ql)?(?:\+psycopg)?://[^\s'\"<>]+"),
 )
+
+
+def generate_scenario_edit_token() -> tuple[str, str]:
+    """Generate a CSPRNG creator edit token and its SHA-256 storage digest.
+
+    Returns `(raw_edit_token, sha256_hex_digest)`. Only the digest is persisted.
+    """
+    raw_token = f"cwt_{secrets.token_urlsafe(32)}"
+    return raw_token, hash_scenario_edit_token(raw_token)
+
+
+def hash_scenario_edit_token(raw_token: str) -> str:
+    """Compute SHA-256 hex digest of a scenario edit token."""
+    return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
+
+def verify_scenario_edit_token(provided_token: str | None, stored_hash: str | None) -> None:
+    """Verify creator edit token in constant time; raise 401 or 403 on failure."""
+    if provided_token is None or not provided_token.strip():
+        raise ScenarioUnauthorizedError(
+            "Scenario edit token is required in the X-Scenario-Edit-Token header to modify or delete a scenario."
+        )
+    if not stored_hash:
+        raise ScenarioForbiddenError(
+            "This scenario is locked against public modification."
+        )
+    candidate_hash = hash_scenario_edit_token(provided_token.strip())
+    if not hmac.compare_digest(candidate_hash, stored_hash):
+        raise ScenarioForbiddenError()
 
 
 def scrub_secrets(text: str) -> str:

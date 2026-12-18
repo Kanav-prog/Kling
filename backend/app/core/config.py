@@ -55,6 +55,12 @@ class Settings(BaseSettings):
     repolens_http_timeout_seconds: float = 6.0
     github_api_token: str | None = None
 
+    # Endpoint rate limiting (sliding 60-second window per client IP)
+    rate_limit_enabled: bool = True
+    rate_limit_scenario_write_per_minute: int = 20
+    rate_limit_repolens_per_minute: int = 15
+    rate_limit_compute_per_minute: int = 60
+
     @field_validator("student_roll_number", "git_commit_sha", "render_git_commit", "database_url", "github_api_token", mode="before")
     @classmethod
     def empty_string_to_none(cls, value: object) -> object:

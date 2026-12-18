@@ -9,7 +9,7 @@ import logging
 import time
 
 from sqlalchemy import Engine, create_engine, text
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.exc import InterfaceError, OperationalError, SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings, get_settings
@@ -69,11 +69,9 @@ def get_db_session(settings: Settings | None = None) -> Generator[Session | None
     try:
         yield session
         session.commit()
-    except SQLAlchemyError as exc:
+    except (OperationalError, InterfaceError) as exc:
         session.rollback()
-        if isinstance(exc, IntegrityError):
-            raise
-        logger.warning("PostgreSQL session error: %s", exc.__class__.__name__)
+        logger.warning("PostgreSQL connection error: %s", exc.__class__.__name__)
         raise DatabaseUnavailableError(
             "Unable to communicate with the configured PostgreSQL database."
         ) from exc

@@ -356,6 +356,10 @@ export interface ScenarioDetailResponse extends ScenarioSummaryResponse {
   evaluation: EstimateResponse;
 }
 
+export interface ScenarioCreatedResponse extends ScenarioDetailResponse {
+  edit_token: string;
+}
+
 export interface ComparisonSetCreateRequest {
   title: string;
   scenario_ids: string[];

@@ -18,6 +18,7 @@ import {
 import { ApiRequestError, cloudwiseApi } from "@/lib/api-client";
 import { formatINR, formatNumber } from "@/lib/formatters";
 import { encodePortableScenario } from "@/lib/presets";
+import { getCreatorEditToken, removeCreatorEditToken } from "@/lib/scenario-tokens";
 import { useStagedScenarios } from "@/hooks/use-scenario-shelf";
 import type {
   EstimateResponse,
@@ -220,8 +221,20 @@ export function ScenariosView() {
 
   const handleRenameSave = async (id: string) => {
     if (editingTitle.trim().length < 2) return;
+    const editToken = getCreatorEditToken(id);
+    if (!editToken) {
+      setActionNotice({
+        tone: "warn",
+        text: "Read-only scenario: only the creator browser holds the edit token for this scenario.",
+      });
+      return;
+    }
     try {
-      const updated = await cloudwiseApi.updateScenario(id, { title: editingTitle.trim() });
+      const updated = await cloudwiseApi.updateScenario(
+        id,
+        { title: editingTitle.trim() },
+        editToken
+      );
       setCloudDetailsById((prev) => ({ ...prev, [id]: updated }));
       setEditingId(null);
       await loadCloudScenarios();
@@ -401,11 +414,13 @@ export function ScenariosView() {
                         : `/scenarios?share=${sc.share_slug}`;
                     const cloudKey = `cloud-${sc.id}`;
                     const isComparing = activeSelection.some((s) => s.key === cloudKey);
+                    const creatorToken = getCreatorEditToken(sc.id);
+                    const isOwner = Boolean(creatorToken);
 
                     return (
                       <tr key={sc.id}>
                         <td className="px-3 py-2.5 font-sans font-semibold">
-                          {editingId === sc.id ? (
+                          {editingId === sc.id && isOwner ? (
                             <div className="flex items-center gap-1.5">
                               <Input
                                 value={editingTitle}
@@ -430,17 +445,21 @@ export function ScenariosView() {
                           ) : (
                             <div className="flex items-center gap-2">
                               <span>{sc.title}</span>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setEditingId(sc.id);
-                                  setEditingTitle(sc.title);
-                                }}
-                                className="text-[var(--cw-ink-tertiary)] hover:text-[var(--cw-forest)] cursor-pointer"
-                                aria-label="Rename scenario"
-                              >
-                                <Pencil className="h-3 w-3" />
-                              </button>
+                              {isOwner ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingId(sc.id);
+                                    setEditingTitle(sc.title);
+                                  }}
+                                  className="text-[var(--cw-ink-tertiary)] hover:text-[var(--cw-forest)] cursor-pointer"
+                                  aria-label={`Rename ${sc.title}`}
+                                >
+                                  <Pencil className="h-3 w-3" />
+                                </button>
+                              ) : (
+                                <Badge tone="neutral">Read-Only</Badge>
+                              )}
                             </div>
                           )}
                         </td>
@@ -472,31 +491,35 @@ export function ScenariosView() {
                               )}
                               Share URL
                             </Button>
-                            <Button
-                              variant="danger"
-                              size="sm"
-                              onClick={async () => {
-                                try {
-                                  await cloudwiseApi.deleteScenario(sc.id);
-                                  setCloudDetailsById((prev) => {
-                                    const copy = { ...prev };
-                                    delete copy[sc.id];
-                                    return copy;
-                                  });
-                                  await loadCloudScenarios();
-                                } catch (err) {
-                                  setActionNotice({
-                                    tone: "warn",
-                                    text:
-                                      err instanceof ApiRequestError
-                                        ? err.message
-                                        : "Failed to delete scenario.",
-                                  });
-                                }
-                              }}
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </Button>
+                            {isOwner && creatorToken && (
+                              <Button
+                                variant="danger"
+                                size="sm"
+                                aria-label={`Delete ${sc.title}`}
+                                onClick={async () => {
+                                  try {
+                                    await cloudwiseApi.deleteScenario(sc.id, creatorToken);
+                                    removeCreatorEditToken(sc.id);
+                                    setCloudDetailsById((prev) => {
+                                      const copy = { ...prev };
+                                      delete copy[sc.id];
+                                      return copy;
+                                    });
+                                    await loadCloudScenarios();
+                                  } catch (err) {
+                                    setActionNotice({
+                                      tone: "warn",
+                                      text:
+                                        err instanceof ApiRequestError
+                                          ? err.message
+                                          : "Failed to delete scenario.",
+                                    });
+                                  }
+                                }}
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
+                            )}
                           </div>
                         </td>
                       </tr>

@@ -1,14 +1,16 @@
-"""Scenario Studio persistence service backed by PostgreSQL."""
+"""Scenario Studio persistence service backed by PostgreSQL with creator edit-token enforcement."""
 
 import uuid
 from sqlalchemy.orm import Session
 
 from app.core.errors import DomainValidationError, ResourceNotFoundError
+from app.core.security import generate_scenario_edit_token, verify_scenario_edit_token
 from app.models.scenario import Scenario, ScenarioComparisonSet
 from app.repositories.scenario_repository import ScenarioRepository
 from app.schemas.estimation import (
     ComparisonSetCreateRequest,
     ComparisonSetResponse,
+    ScenarioCreatedResponse,
     ScenarioCreateRequest,
     ScenarioDetailResponse,
     ScenarioSummaryResponse,
@@ -18,6 +20,8 @@ from app.services.estimation_service import evaluate_workload_estimate
 
 
 def _to_summary(scenario: Scenario) -> ScenarioSummaryResponse:
+    if scenario.workload is None or not scenario.evaluations:
+        raise ResourceNotFoundError("Scenario", str(scenario.id))
     wl = scenario.workload
     latest_eval = scenario.evaluations[0]
     return ScenarioSummaryResponse(
@@ -64,24 +68,31 @@ def _to_comparison_response(comp: ScenarioComparisonSet) -> ComparisonSetRespons
     )
 
 
-def create_saved_scenario(session: Session | None, payload: ScenarioCreateRequest) -> ScenarioDetailResponse:
+def create_saved_scenario(session: Session | None, payload: ScenarioCreateRequest) -> ScenarioCreatedResponse:
     repo = ScenarioRepository(session)
+    raw_token, token_hash = generate_scenario_edit_token()
     estimate = evaluate_workload_estimate(payload.workload)
     created = repo.create(
         title=payload.title,
         description=payload.description,
         source_module=payload.source_module,
         is_public=payload.is_public,
+        edit_token_hash=token_hash,
         workload=payload.workload,
         estimate=estimate,
     )
-    return _to_detail(created)
+    detail = _to_detail(created)
+    return ScenarioCreatedResponse(
+        **detail.model_dump(),
+        edit_token=raw_token,
+    )
 
 
 def update_saved_scenario(
-    session: Session,
+    session: Session | None,
     scenario_id: uuid.UUID,
     payload: ScenarioUpdateRequest,
+    edit_token: str | None,
 ) -> ScenarioDetailResponse:
     if (
         payload.title is None
@@ -96,6 +107,8 @@ def update_saved_scenario(
     if scenario is None:
         raise ResourceNotFoundError("Scenario", str(scenario_id))
 
+    verify_scenario_edit_token(provided_token=edit_token, stored_hash=scenario.edit_token_hash)
+
     estimate = evaluate_workload_estimate(payload.workload) if payload.workload is not None else None
     updated = repo.update(
         scenario=scenario,
@@ -108,12 +121,16 @@ def update_saved_scenario(
     return _to_detail(updated)
 
 
-def list_saved_scenarios(session: Session) -> list[ScenarioSummaryResponse]:
+def list_saved_scenarios(session: Session | None) -> list[ScenarioSummaryResponse]:
     repo = ScenarioRepository(session)
-    return [_to_summary(item) for item in repo.list_recent()]
+    return [
+        _to_summary(item)
+        for item in repo.list_recent()
+        if item.workload is not None and item.evaluations
+    ]
 
 
-def get_scenario_by_id(session: Session, scenario_id: uuid.UUID) -> ScenarioDetailResponse:
+def get_scenario_by_id(session: Session | None, scenario_id: uuid.UUID) -> ScenarioDetailResponse:
     repo = ScenarioRepository(session)
     scenario = repo.get_by_id(scenario_id)
     if scenario is None:
@@ -121,7 +138,7 @@ def get_scenario_by_id(session: Session, scenario_id: uuid.UUID) -> ScenarioDeta
     return _to_detail(scenario)
 
 
-def get_scenario_by_slug(session: Session, share_slug: str) -> ScenarioDetailResponse:
+def get_scenario_by_slug(session: Session | None, share_slug: str) -> ScenarioDetailResponse:
     repo = ScenarioRepository(session)
     scenario = repo.get_by_share_slug(share_slug)
     if scenario is None:
@@ -129,16 +146,21 @@ def get_scenario_by_slug(session: Session, share_slug: str) -> ScenarioDetailRes
     return _to_detail(scenario)
 
 
-def delete_saved_scenario(session: Session, scenario_id: uuid.UUID) -> None:
+def delete_saved_scenario(
+    session: Session | None,
+    scenario_id: uuid.UUID,
+    edit_token: str | None,
+) -> None:
     repo = ScenarioRepository(session)
     scenario = repo.get_by_id(scenario_id)
     if scenario is None:
         raise ResourceNotFoundError("Scenario", str(scenario_id))
+    verify_scenario_edit_token(provided_token=edit_token, stored_hash=scenario.edit_token_hash)
     repo.delete(scenario)
 
 
 def create_saved_comparison_set(
-    session: Session,
+    session: Session | None,
     payload: ComparisonSetCreateRequest,
 ) -> ComparisonSetResponse:
     repo = ScenarioRepository(session)
@@ -154,7 +176,7 @@ def create_saved_comparison_set(
 
 
 def get_comparison_set_by_slug(
-    session: Session,
+    session: Session | None,
     share_slug: str,
 ) -> ComparisonSetResponse:
     repo = ScenarioRepository(session)

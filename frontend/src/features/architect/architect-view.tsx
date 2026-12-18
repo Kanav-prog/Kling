@@ -31,6 +31,7 @@ import {
   encodePortableScenario,
   TRAFFIC_PRESETS,
 } from "@/lib/presets";
+import { saveCreatorEditToken } from "@/lib/scenario-tokens";
 import { useStagedScenarios } from "@/hooks/use-scenario-shelf";
 import type { EstimateResponse, WorkloadInput } from "@/types/api";
 import { Badge } from "@/components/ui/badge";
@@ -151,6 +152,7 @@ export function ArchitectView() {
         is_public: true,
         workload,
       });
+      saveCreatorEditToken(saved.id, saved.edit_token);
       if (estimate) {
         stageScenario(scenarioTitle, estimate);
       }

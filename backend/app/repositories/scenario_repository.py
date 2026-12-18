@@ -44,6 +44,7 @@ class ScenarioRepository:
         description: str | None,
         source_module: str,
         is_public: bool,
+        edit_token_hash: str,
         workload: WorkloadInput,
         estimate: EstimateResponse,
     ) -> Scenario:
@@ -57,6 +58,7 @@ class ScenarioRepository:
             description=description.strip() if description else None,
             source_module=source_module,
             is_public=is_public,
+            edit_token_hash=edit_token_hash,
         )
         peak_rps = Decimal(str(estimate.workload_metrics["peak_rps"]))
         avg_rps = Decimal(str(estimate.workload_metrics["average_rps"]))

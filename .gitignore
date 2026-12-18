@@ -39,6 +39,10 @@ next-env.d.ts
 frontend/next-env.d.ts
 *.tsbuildinfo
 .npm/
+frontend/test-results/
+frontend/playwright-report/
+test-results/
+playwright-report/
 
 # Databases & Local Artifacts
 *.db
