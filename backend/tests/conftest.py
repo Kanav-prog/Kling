@@ -10,6 +10,7 @@ from app.main import create_app
 @pytest.fixture()
 def test_settings() -> Settings:
     return Settings(
+        _env_file=None,  # type: ignore[call-arg]
         app_env="test",
         student_roll_number=None,
         problem_number=2,

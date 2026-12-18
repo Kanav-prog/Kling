@@ -15,7 +15,12 @@ class Settings(BaseSettings):
     """Validated runtime settings loaded from environment variables or .env."""
 
     model_config = SettingsConfigDict(
-        env_file=str(BACKEND_DIR / ".env"),
+        env_file=(
+            str(REPO_ROOT_DIR / ".env"),
+            str(REPO_ROOT_DIR / ".env.local"),
+            str(BACKEND_DIR / ".env"),
+            str(BACKEND_DIR / ".env.local"),
+        ),
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",

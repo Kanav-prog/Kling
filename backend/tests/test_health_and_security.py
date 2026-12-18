@@ -23,6 +23,7 @@ def test_health_endpoint_never_invents_roll_number(client: TestClient) -> None:
 
 def test_health_endpoint_reflects_configured_roll_and_commit() -> None:
     cfg = Settings(
+        _env_file=None,  # type: ignore[call-arg]
         app_env="test",
         student_roll_number="2200320100999",
         git_commit_sha="a1b2c3d4e5f6",
