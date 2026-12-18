@@ -14,6 +14,8 @@ def test_health_endpoint_never_invents_roll_number(client: TestClient) -> None:
     assert data["problem_number"] == 2
     assert data["roll_number"] is None
     assert data["roll_number_configured"] is False
+    assert data["commit_hash_resolved"] is True
+    assert isinstance(data["commit_hash"], str) and len(data["commit_hash"]) == 40
     assert data["database"]["configured"] is False
     assert data["database"]["connected"] is False
     assert "X-Request-ID" in resp.headers

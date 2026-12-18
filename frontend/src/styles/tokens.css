@@ -1,0 +1,58 @@
+/* CLOUDWISE Canonical Design System Tokens
+ * Direction: Editorial Minimalism & Premium Financial Intelligence
+ * Palette: Warm Ivory (#F4F1E9), Forest Green (#263C32), Charcoal (#272B28)
+ */
+
+:root {
+  /* Surfaces */
+  --cw-canvas: #F4F1E9;
+  --cw-paper: #FAF8F3;
+  --cw-inset: #ECE7DC;
+  --cw-inset-hover: #E3DDD0;
+
+  /* Brand & Accent — Forest Green */
+  --cw-forest: #263C32;
+  --cw-forest-hover: #1D2F27;
+  --cw-forest-muted: #3A5649;
+  --cw-forest-tint: #E3EAE6;
+  --cw-forest-border: #B6C7BD;
+
+  /* Ink & Typography — Charcoal Hierarchy */
+  --cw-ink-primary: #272B28;
+  --cw-ink-secondary: #4E5550;
+  --cw-ink-tertiary: #6E7570;
+  --cw-ink-on-forest: #F4F1E9;
+
+  /* Ledger Hairlines & Borders */
+  --cw-border-subtle: #D8D3C6;
+  --cw-border-strong: #BBB4A3;
+
+  /* Accessible Restrained Status Colors */
+  --cw-status-ok-fg: #1F4E37;
+  --cw-status-ok-bg: #E2ECE5;
+  --cw-status-ok-border: #B5CBBF;
+
+  --cw-status-warn-fg: #754F18;
+  --cw-status-warn-bg: #F3EAD9;
+  --cw-status-warn-border: #DCC69E;
+
+  --cw-status-err-fg: #872B26;
+  --cw-status-err-bg: #F4E3E1;
+  --cw-status-err-border: #DFB7B2;
+
+  /* Editorial Financial Chart Series */
+  --cw-chart-1: #263C32;
+  --cw-chart-2: #8B693D;
+  --cw-chart-3: #4E6D5E;
+  --cw-chart-4: #994933;
+  --cw-chart-5: #5E6560;
+
+  /* Font Stacks */
+  --font-editorial: "DM Serif Display", Georgia, Cambria, "Times New Roman", serif;
+  --font-interface: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono-num: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Geometry */
+  --cw-radius-sm: 4px;
+  --cw-radius-md: 6px;
+}

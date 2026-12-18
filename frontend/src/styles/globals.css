@@ -1,0 +1,60 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    border-color: var(--cw-border-subtle);
+  }
+
+  html {
+    background-color: var(--cw-canvas);
+    color: var(--cw-ink-primary);
+    font-family: var(--font-interface);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--cw-canvas);
+    color: var(--cw-ink-primary);
+    min-height: 100vh;
+    margin: 0;
+  }
+
+  ::selection {
+    background-color: var(--cw-forest);
+    color: var(--cw-ink-on-forest);
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-editorial);
+  letter-spacing: -0.015em;
+}
+
+.font-tabular {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+/* Custom subtle editorial scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--cw-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--cw-border-strong);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--cw-ink-tertiary);
+}
