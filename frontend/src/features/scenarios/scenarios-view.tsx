@@ -2,15 +2,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Check,
   Copy,
   Database,
   Download,
   ExternalLink,
+  GitCompareArrows,
+  Pencil,
   RefreshCw,
   Trash2,
+  X,
 } from "lucide-react";
 import { ApiRequestError, cloudwiseApi } from "@/lib/api-client";
 import { formatINR, formatNumber } from "@/lib/formatters";
@@ -31,11 +34,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { PageMasthead } from "@/components/ui/masthead";
-import { EmptyState } from "@/components/ui/state-panel";
+import { EmptyState, LoadingState } from "@/components/ui/state-panel";
 
 interface ComparableEntry {
   key: string;
+  cloudId?: string;
   title: string;
   origin: "PostgreSQL Cloud" | "Session Staging";
   shareUrl: string;
@@ -43,23 +48,46 @@ interface ComparableEntry {
 }
 
 export function ScenariosView() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const sharedSlug = searchParams.get("share");
+  const compareSlug = searchParams.get("compare");
 
   const { stagedItems, removeStaged } = useStagedScenarios();
   const [cloudScenarios, setCloudScenarios] = useState<ScenarioSummaryResponse[]>([]);
+  const [cloudDetailsById, setCloudDetailsById] = useState<Record<string, ScenarioDetailResponse>>({});
   const [sharedDetail, setSharedDetail] = useState<ScenarioDetailResponse | null>(null);
   const [dbStatusMsg, setDbStatusMsg] = useState<string | null>(null);
   const [isDbConnected, setIsDbConnected] = useState<boolean>(false);
+  const [isLoadingCloud, setIsLoadingCloud] = useState<boolean>(true);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
+  // Inline rename state
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState<string>("");
+  const [actionNotice, setActionNotice] = useState<{ tone: "ok" | "warn"; text: string } | null>(
+    null
+  );
+
   const loadCloudScenarios = useCallback(async () => {
+    setIsLoadingCloud(true);
     setDbStatusMsg(null);
     try {
       const list = await cloudwiseApi.listScenarios();
       setCloudScenarios(list);
       setIsDbConnected(true);
+
+      // Hydrate top 6 cloud scenarios so side-by-side comparison works out of the box on any browser
+      const detailTargets = list.slice(0, 6);
+      const details = await Promise.all(
+        detailTargets.map((item) => cloudwiseApi.getScenario(item.id).catch(() => null))
+      );
+      const map: Record<string, ScenarioDetailResponse> = {};
+      for (const d of details) {
+        if (d) map[d.id] = d;
+      }
+      setCloudDetailsById(map);
     } catch (err) {
       setIsDbConnected(false);
       setDbStatusMsg(
@@ -67,6 +95,8 @@ export function ScenariosView() {
           ? err.message
           : "Neon PostgreSQL is not yet configured."
       );
+    } finally {
+      setIsLoadingCloud(false);
     }
   }, []);
 
@@ -78,7 +108,13 @@ export function ScenariosView() {
     if (!sharedSlug) return;
     cloudwiseApi
       .getSharedScenario(sharedSlug)
-      .then((detail) => setSharedDetail(detail))
+      .then((detail) => {
+        setSharedDetail(detail);
+        setCloudDetailsById((prev) => ({ ...prev, [detail.id]: detail }));
+        setSelectedKeys((prev) =>
+          prev.includes(`cloud-${detail.id}`) ? prev : [`cloud-${detail.id}`, ...prev].slice(0, 4)
+        );
+      })
       .catch((err) => {
         setDbStatusMsg(
           err instanceof ApiRequestError
@@ -88,22 +124,62 @@ export function ScenariosView() {
       });
   }, [sharedSlug]);
 
-  // Build unified comparison candidates from staged items + loaded shared detail
+  useEffect(() => {
+    if (!compareSlug) return;
+    cloudwiseApi
+      .getComparisonSet(compareSlug)
+      .then((comp) => {
+        const nextMap: Record<string, ScenarioDetailResponse> = {};
+        const keys: string[] = [];
+        for (const sc of comp.scenarios) {
+          nextMap[sc.id] = sc;
+          keys.push(`cloud-${sc.id}`);
+        }
+        setCloudDetailsById((prev) => ({ ...prev, ...nextMap }));
+        setSelectedKeys(keys);
+        setActionNotice({
+          tone: "ok",
+          text: `Loaded shared comparison set "${comp.title}" (${comp.scenarios.length} scenarios).`,
+        });
+      })
+      .catch((err) => {
+        setActionNotice({
+          tone: "warn",
+          text:
+            err instanceof ApiRequestError
+              ? err.message
+              : `Unable to load comparison set "${compareSlug}".`,
+        });
+      });
+  }, [compareSlug]);
+
+  // Build deduplicated comparison entries from PostgreSQL cloud scenarios + local session staging
+  const seenCloudIds = new Set<string>();
+  const cloudEntries: ComparableEntry[] = [];
+
+  const allCloudDetails = [
+    ...(sharedDetail ? [sharedDetail] : []),
+    ...Object.values(cloudDetailsById),
+  ];
+
+  for (const detail of allCloudDetails) {
+    if (seenCloudIds.has(detail.id)) continue;
+    seenCloudIds.add(detail.id);
+    cloudEntries.push({
+      key: `cloud-${detail.id}`,
+      cloudId: detail.id,
+      title: detail.title,
+      origin: "PostgreSQL Cloud",
+      shareUrl:
+        typeof window !== "undefined"
+          ? `${window.location.origin}/scenarios?share=${detail.share_slug}`
+          : `/scenarios?share=${detail.share_slug}`,
+      estimate: detail.evaluation,
+    });
+  }
+
   const comparableEntries: ComparableEntry[] = [
-    ...(sharedDetail
-      ? [
-          {
-            key: `cloud-${sharedDetail.id}`,
-            title: sharedDetail.title,
-            origin: "PostgreSQL Cloud" as const,
-            shareUrl:
-              typeof window !== "undefined"
-                ? `${window.location.origin}/scenarios?share=${sharedDetail.share_slug}`
-                : `/scenarios?share=${sharedDetail.share_slug}`,
-            estimate: sharedDetail.evaluation,
-          },
-        ]
-      : []),
+    ...cloudEntries,
     ...stagedItems.map((item) => {
       const token = encodePortableScenario(item.title, item.estimate.workload);
       return {
@@ -124,10 +200,59 @@ export function ScenariosView() {
       ? comparableEntries.filter((e) => selectedKeys.includes(e.key))
       : comparableEntries.slice(0, 3);
 
-  const toggleSelection = (key: string) => {
+  const selectedCloudIds = activeSelection
+    .map((e) => e.cloudId)
+    .filter((id): id is string => Boolean(id));
+
+  const toggleSelection = async (key: string, cloudScenarioId?: string) => {
+    if (cloudScenarioId && !cloudDetailsById[cloudScenarioId]) {
+      try {
+        const fetched = await cloudwiseApi.getScenario(cloudScenarioId);
+        setCloudDetailsById((prev) => ({ ...prev, [cloudScenarioId]: fetched }));
+      } catch {
+        // Ignore fetch error
+      }
+    }
     setSelectedKeys((prev) =>
       prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key].slice(-4)
     );
+  };
+
+  const handleRenameSave = async (id: string) => {
+    if (editingTitle.trim().length < 2) return;
+    try {
+      const updated = await cloudwiseApi.updateScenario(id, { title: editingTitle.trim() });
+      setCloudDetailsById((prev) => ({ ...prev, [id]: updated }));
+      setEditingId(null);
+      await loadCloudScenarios();
+      setActionNotice({ tone: "ok", text: `Updated scenario title to "${updated.title}".` });
+    } catch (err) {
+      setActionNotice({
+        tone: "warn",
+        text: err instanceof ApiRequestError ? err.message : "Failed to update scenario.",
+      });
+    }
+  };
+
+  const handleSaveCloudComparisonLink = async () => {
+    if (selectedCloudIds.length < 2) return;
+    try {
+      const created = await cloudwiseApi.createComparisonSet({
+        title: `Comparison (${selectedCloudIds.length} Scenarios)`,
+        scenario_ids: selectedCloudIds,
+      });
+      const url = `${window.location.origin}/scenarios?compare=${created.share_slug}`;
+      await navigator.clipboard.writeText(url);
+      setActionNotice({
+        tone: "ok",
+        text: `Saved comparison set "${created.share_slug}" to Neon PostgreSQL and copied shareable URL to clipboard.`,
+      });
+    } catch (err) {
+      setActionNotice({
+        tone: "warn",
+        text: err instanceof ApiRequestError ? err.message : "Could not save comparison set.",
+      });
+    }
   };
 
   const copyShareLink = async (key: string, url: string) => {
@@ -180,13 +305,23 @@ export function ScenariosView() {
       <PageMasthead
         eyebrow="Module 05 · Scenario Studio"
         title="Saved Scenarios, Shareable URLs & Side-by-Side Comparison"
-        description="Persist architecture evaluations in Neon PostgreSQL, share deterministic scenario URLs with collaborators, and compare cost & governance trade-offs side by side."
+        description="Persist architecture evaluations in Neon PostgreSQL, update saved scenarios, share deterministic scenario & comparison URLs, and compare cost trade-offs side by side."
         actions={
           <>
             <Button variant="outline" size="md" onClick={() => void loadCloudScenarios()}>
               <RefreshCw className="h-3.5 w-3.5" />
               Sync Cloud DB
             </Button>
+            {selectedCloudIds.length >= 2 && (
+              <Button
+                variant="primary"
+                size="md"
+                onClick={() => void handleSaveCloudComparisonLink()}
+              >
+                <GitCompareArrows className="h-3.5 w-3.5" />
+                Save Cloud Comparison URL
+              </Button>
+            )}
             <Button
               variant="secondary"
               size="md"
@@ -199,6 +334,18 @@ export function ScenariosView() {
           </>
         }
       />
+
+      {actionNotice && (
+        <div
+          className={`rounded-[6px] border px-4 py-3 text-xs ${
+            actionNotice.tone === "ok"
+              ? "border-[var(--cw-status-ok-border)] bg-[var(--cw-status-ok-bg)] text-[var(--cw-status-ok-fg)]"
+              : "border-[var(--cw-status-warn-border)] bg-[var(--cw-status-warn-bg)] text-[var(--cw-status-warn-fg)]"
+          }`}
+        >
+          {actionNotice.text}
+        </div>
+      )}
 
       {/* Honest PostgreSQL Connectivity Status */}
       <div
@@ -213,7 +360,7 @@ export function ScenariosView() {
           <span>
             {isDbConnected
               ? `Connected to Neon PostgreSQL (${cloudScenarios.length} cloud-saved scenario(s)).`
-              : `${dbStatusMsg ?? "DATABASE_URL not configured."} Cloud DB persistence activates automatically once DATABASE_URL is set in backend/.env and Alembic migrations are applied.`}
+              : `${dbStatusMsg ?? "DATABASE_URL not configured."} Cloud DB persistence activates automatically once DATABASE_URL is configured and Alembic migrations are applied.`}
           </span>
         </div>
         <Badge tone={isDbConnected ? "ok" : "warn"}>
@@ -221,7 +368,11 @@ export function ScenariosView() {
         </Badge>
       </div>
 
-      {/* Cloud-Saved Scenarios Table (when PostgreSQL is connected & populated) */}
+      {isLoadingCloud ? (
+        <LoadingState title="Loading saved scenarios from Neon PostgreSQL" />
+      ) : null}
+
+      {/* Cloud-Saved Scenarios Table */}
       {isDbConnected && cloudScenarios.length > 0 && (
         <Card>
           <CardHeader>
@@ -248,9 +399,51 @@ export function ScenariosView() {
                       typeof window !== "undefined"
                         ? `${window.location.origin}/scenarios?share=${sc.share_slug}`
                         : `/scenarios?share=${sc.share_slug}`;
+                    const cloudKey = `cloud-${sc.id}`;
+                    const isComparing = activeSelection.some((s) => s.key === cloudKey);
+
                     return (
                       <tr key={sc.id}>
-                        <td className="px-3 py-2.5 font-sans font-semibold">{sc.title}</td>
+                        <td className="px-3 py-2.5 font-sans font-semibold">
+                          {editingId === sc.id ? (
+                            <div className="flex items-center gap-1.5">
+                              <Input
+                                value={editingTitle}
+                                onChange={(e) => setEditingTitle(e.target.value)}
+                                className="h-7 text-xs"
+                              />
+                              <Button
+                                variant="primary"
+                                size="sm"
+                                onClick={() => void handleRenameSave(sc.id)}
+                              >
+                                <Check className="h-3 w-3" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setEditingId(null)}
+                              >
+                                <X className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <span>{sc.title}</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingId(sc.id);
+                                  setEditingTitle(sc.title);
+                                }}
+                                className="text-[var(--cw-ink-tertiary)] hover:text-[var(--cw-forest)] cursor-pointer"
+                                aria-label="Rename scenario"
+                              >
+                                <Pencil className="h-3 w-3" />
+                              </button>
+                            </div>
+                          )}
+                        </td>
                         <td className="px-3 py-2.5">{sc.share_slug}</td>
                         <td className="px-3 py-2.5 font-sans">
                           {sc.recommended_service_model} · {sc.recommended_deployment_model}
@@ -260,6 +453,13 @@ export function ScenariosView() {
                         </td>
                         <td className="px-3 py-2.5 text-right font-sans">
                           <div className="inline-flex items-center gap-1.5">
+                            <Button
+                              variant={isComparing ? "primary" : "outline"}
+                              size="sm"
+                              onClick={() => void toggleSelection(cloudKey, sc.id)}
+                            >
+                              {isComparing ? "Comparing" : "Compare"}
+                            </Button>
                             <Button
                               variant="secondary"
                               size="sm"
@@ -276,8 +476,23 @@ export function ScenariosView() {
                               variant="danger"
                               size="sm"
                               onClick={async () => {
-                                await cloudwiseApi.deleteScenario(sc.id);
-                                await loadCloudScenarios();
+                                try {
+                                  await cloudwiseApi.deleteScenario(sc.id);
+                                  setCloudDetailsById((prev) => {
+                                    const copy = { ...prev };
+                                    delete copy[sc.id];
+                                    return copy;
+                                  });
+                                  await loadCloudScenarios();
+                                } catch (err) {
+                                  setActionNotice({
+                                    tone: "warn",
+                                    text:
+                                      err instanceof ApiRequestError
+                                        ? err.message
+                                        : "Failed to delete scenario.",
+                                  });
+                                }
                               }}
                             >
                               <Trash2 className="h-3 w-3" />
@@ -295,12 +510,14 @@ export function ScenariosView() {
       )}
 
       {/* Side-by-Side Scenario Comparison Matrix */}
-      {comparableEntries.length === 0 ? (
+      {!isLoadingCloud && comparableEntries.length === 0 ? (
         <EmptyState
-          title="No Scenarios Staged for Comparison Yet"
-          description="Evaluate a workload in Cloud Architect or RepoLens and click 'Stage for Comparison' or 'Save to Cloud DB' to populate side-by-side comparisons and shareable URLs."
+          title="No Scenarios Saved or Staged Yet"
+          description="Evaluate a workload in Cloud Architect or RepoLens and click 'Save to Cloud DB' or 'Stage for Comparison' to populate side-by-side comparisons and shareable URLs."
+          actionLabel="Open Cloud Architect"
+          onAction={() => router.push("/architect")}
         />
-      ) : (
+      ) : comparableEntries.length > 0 ? (
         <div className="space-y-6">
           <Card>
             <CardHeader>
@@ -309,7 +526,7 @@ export function ScenariosView() {
                 Select Up to 4 Scenarios for Side-by-Side Comparison
               </CardTitle>
               <CardDescription>
-                Each scenario includes a deterministic portable share URL that reconstructs the exact 24-hour curve and constraints.
+                Supports both Neon PostgreSQL cloud scenarios and session-staged scenarios with deterministic share URLs.
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -329,7 +546,7 @@ export function ScenariosView() {
                         <Badge tone="forest">{entry.origin}</Badge>
                         <button
                           type="button"
-                          onClick={() => toggleSelection(entry.key)}
+                          onClick={() => void toggleSelection(entry.key, entry.cloudId)}
                           className="text-[11px] font-semibold text-[var(--cw-forest)] underline cursor-pointer"
                         >
                           {isSelected ? "Selected" : "Compare"}
@@ -490,7 +707,7 @@ export function ScenariosView() {
             </CardContent>
           </Card>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

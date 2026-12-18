@@ -9,7 +9,7 @@ import logging
 import time
 
 from sqlalchemy import Engine, create_engine, text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings, get_settings
@@ -44,6 +44,7 @@ def get_engine(settings: Settings | None = None) -> Engine | None:
         _engine_cache[uri] = create_engine(
             uri,
             pool_pre_ping=True,
+            pool_recycle=300,
             pool_size=cfg.db_pool_size,
             max_overflow=cfg.db_max_overflow,
             connect_args=connect_args,
@@ -51,26 +52,31 @@ def get_engine(settings: Settings | None = None) -> Engine | None:
     return _engine_cache[uri]
 
 
-def get_db_session(settings: Settings | None = None) -> Generator[Session, None, None]:
-    """FastAPI dependency yielding a transactional PostgreSQL session."""
+def get_db_session(settings: Settings | None = None) -> Generator[Session | None, None, None]:
+    """FastAPI dependency yielding a transactional PostgreSQL session lazily.
+
+    Yields None without raising before parameter validation when DATABASE_URL is
+    unconfigured so malformed path/body inputs are rejected with 422 before any
+    database connection is attempted.
+    """
     engine = get_engine(settings)
     if engine is None:
-        raise DatabaseUnavailableError(
-            "DATABASE_URL is not configured. Configure a Neon PostgreSQL URL in backend/.env to enable cloud scenario storage."
-        )
+        yield None
+        return
 
     session_factory = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
     session = session_factory()
     try:
-        try:
-            session.execute(text("SELECT 1"))
-        except SQLAlchemyError as exc:
-            logger.warning("Database connection failed on session checkout: %s", exc.__class__.__name__)
-            raise DatabaseUnavailableError(
-                "Unable to establish connection to configured PostgreSQL database."
-            ) from exc
         yield session
         session.commit()
+    except SQLAlchemyError as exc:
+        session.rollback()
+        if isinstance(exc, IntegrityError):
+            raise
+        logger.warning("PostgreSQL session error: %s", exc.__class__.__name__)
+        raise DatabaseUnavailableError(
+            "Unable to communicate with the configured PostgreSQL database."
+        ) from exc
     except Exception:
         session.rollback()
         raise

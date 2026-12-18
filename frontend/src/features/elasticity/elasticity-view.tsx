@@ -225,7 +225,7 @@ export function ElasticityView() {
         <div className="space-y-8">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <KpiLedgerTile
-              label="Monthly Compute (720h)"
+              label="Elastic Monthly (720h)"
               value={formatINR(result.monthly_compute_cost_inr)}
               subtext={`${result.monthly_instance_hours_720h.toLocaleString("en-IN")} instance-hrs (${formatINR(
                 result.daily_compute_cost_inr
@@ -233,27 +233,99 @@ export function ElasticityView() {
               highlight
             />
             <KpiLedgerTile
-              label="Mean / Peak Utilization"
-              value={`${formatNumber(result.average_utilization_pct)}% / ${formatNumber(
-                result.peak_utilization_pct
-              )}%`}
-              subtext={`Target Ceiling: ${result.target_utilization_pct}%`}
+              label="Fixed vs. Elastic Savings"
+              value={formatINR(result.elastic_vs_fixed_savings_inr)}
+              subtext={`Saves ${formatNumber(
+                result.elastic_vs_fixed_savings_pct
+              )}% vs static ${result.fixed_peak_instances}-inst (${formatINR(
+                result.fixed_monthly_compute_cost_inr
+              )}/mo)`}
             />
             <KpiLedgerTile
-              label="SLA Breach Hours"
-              value={`${result.sla_breach_hours} of 24 hrs`}
+              label="Over-Provisioning Waste"
+              value={formatINR(result.elastic_overprovisioning_waste_inr)}
+              subtext={`Fixed waste: ${formatINR(
+                result.fixed_overprovisioning_waste_inr
+              )}/mo unused RPS`}
+            />
+            <KpiLedgerTile
+              label="SLA Breach & Headroom"
+              value={`${result.sla_breach_hours} breach hr(s)`}
               subtext={
                 result.sla_breach_hours > 0
-                  ? `${formatNumber(result.total_unserved_rps)} unserved RPS during scale-up lag`
+                  ? `${formatNumber(result.total_unserved_rps)} unserved RPS during ${result.scale_up_delay_hours}h lag`
                   : `${result.headroom_spike_hours} spike hr(s) absorbed by 30% headroom`
               }
             />
-            <KpiLedgerTile
-              label="Scaling Transitions"
-              value={`${result.scale_events_count} events / day`}
-              subtext={`Scale-up delay: ${result.scale_up_delay_hours}h · Min ${result.minimum_instances} inst`}
-            />
           </div>
+
+          {/* Fixed vs. Elastic Provisioning Comparison Card */}
+          <Card>
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <CardEyebrow>Provisioning Strategy Comparison</CardEyebrow>
+                  <CardTitle className="font-editorial text-xl font-normal">
+                    Fixed Peak Fleet vs. Elastic Auto-Scaling (720 Hours / Month)
+                  </CardTitle>
+                </div>
+                <Badge tone="forest">
+                  {result.scale_events_count} Scale Transitions / Day · Mean Util{" "}
+                  {formatNumber(result.average_utilization_pct)}%
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4 sm:grid-cols-3 font-tabular text-xs">
+                <div className="rounded-[4px] border border-[var(--cw-border-subtle)] bg-[var(--cw-canvas)] p-4">
+                  <div className="font-sans text-[11px] font-semibold uppercase tracking-wider text-[var(--cw-ink-tertiary)]">
+                    Static Fixed On-Demand ({result.fixed_peak_instances} × {result.model_label})
+                  </div>
+                  <div className="mt-1.5 text-xl font-semibold text-[var(--cw-ink-primary)]">
+                    {formatINR(result.fixed_monthly_compute_cost_inr)}
+                    <span className="text-xs font-normal text-[var(--cw-ink-tertiary)]"> / mo</span>
+                  </div>
+                  <div className="mt-1 font-sans text-[var(--cw-ink-secondary)]">
+                    {result.fixed_monthly_instance_hours_720h.toLocaleString("en-IN")} inst-hrs · Idle waste:{" "}
+                    <span className="font-tabular font-medium text-[var(--cw-status-warn-fg)]">
+                      {formatINR(result.fixed_overprovisioning_waste_inr)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="rounded-[4px] border border-[var(--cw-forest)] bg-[var(--cw-forest-tint)]/60 p-4">
+                  <div className="font-sans text-[11px] font-semibold uppercase tracking-wider text-[var(--cw-forest)]">
+                    Elastic Auto-Scaled ({result.target_utilization_pct}% Target · {result.scale_up_delay_hours}h Lag)
+                  </div>
+                  <div className="mt-1.5 text-xl font-semibold text-[var(--cw-forest)]">
+                    {formatINR(result.monthly_compute_cost_inr)}
+                    <span className="text-xs font-normal"> / mo</span>
+                  </div>
+                  <div className="mt-1 font-sans text-[var(--cw-ink-primary)]">
+                    {result.monthly_instance_hours_720h.toLocaleString("en-IN")} inst-hrs · Headroom/floor cost:{" "}
+                    <span className="font-tabular font-medium">
+                      {formatINR(result.elastic_overprovisioning_waste_inr)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="rounded-[4px] border border-[var(--cw-border-subtle)] bg-[var(--cw-canvas)] p-4">
+                  <div className="font-sans text-[11px] font-semibold uppercase tracking-wider text-[var(--cw-ink-tertiary)]">
+                    {result.model_code === "paas"
+                      ? "Static PaaS Reference"
+                      : "Static Reserved Fleet (40% Discount)"}
+                  </div>
+                  <div className="mt-1.5 text-xl font-semibold text-[var(--cw-ink-primary)]">
+                    {formatINR(result.fixed_reserved_monthly_compute_cost_inr)}
+                    <span className="text-xs font-normal text-[var(--cw-ink-tertiary)]"> / mo</span>
+                  </div>
+                  <div className="mt-1 font-sans text-[var(--cw-ink-secondary)]">
+                    Zero cold-start lag across all 720 committed monthly hours
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Dual Charts */}
           <div className="grid gap-6 lg:grid-cols-12">
@@ -291,10 +363,19 @@ export function ElasticityView() {
                       <Area
                         type="stepAfter"
                         dataKey="provisioned_capacity_rps"
-                        name="Raw Capacity (100%)"
+                        name="Elastic Raw Capacity"
                         fill="#E3EAE6"
                         stroke="#263C32"
                         strokeWidth={1.8}
+                      />
+                      <Line
+                        type="stepAfter"
+                        dataKey="fixed_capacity_rps"
+                        name="Fixed Peak Capacity"
+                        stroke="#5E6560"
+                        strokeDasharray="2 3"
+                        strokeWidth={1.4}
+                        dot={false}
                       />
                       <Line
                         type="stepAfter"

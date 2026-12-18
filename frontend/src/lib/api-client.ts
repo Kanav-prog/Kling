@@ -3,6 +3,8 @@
 import type {
   CloudOptRequest,
   CloudOptResponse,
+  ComparisonSetCreateRequest,
+  ComparisonSetResponse,
   ElasticitySimulationRequest,
   ElasticitySimulationResult,
   EstimateResponse,
@@ -12,6 +14,7 @@ import type {
   ScenarioCreateRequest,
   ScenarioDetailResponse,
   ScenarioSummaryResponse,
+  ScenarioUpdateRequest,
   SystemCatalogResponse,
   WorkloadInput,
 } from "@/types/api";
@@ -35,7 +38,7 @@ export class ApiRequestError extends Error {
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12000);
+  const timer = setTimeout(() => controller.abort(), 15000);
 
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -104,9 +107,18 @@ export const cloudwiseApi = {
       body: JSON.stringify(payload),
     }),
   listScenarios: () => requestJson<ScenarioSummaryResponse[]>("/api/scenarios", { cache: "no-store" }),
+  getScenario: (id: string) =>
+    requestJson<ScenarioDetailResponse>(`/api/scenarios/${encodeURIComponent(id)}`, {
+      cache: "no-store",
+    }),
   saveScenario: (payload: ScenarioCreateRequest) =>
     requestJson<ScenarioDetailResponse>("/api/scenarios", {
       method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateScenario: (id: string, payload: ScenarioUpdateRequest) =>
+    requestJson<ScenarioDetailResponse>(`/api/scenarios/${encodeURIComponent(id)}`, {
+      method: "PATCH",
       body: JSON.stringify(payload),
     }),
   getSharedScenario: (slug: string) =>
@@ -116,5 +128,14 @@ export const cloudwiseApi = {
   deleteScenario: (id: string) =>
     requestJson<void>(`/api/scenarios/${encodeURIComponent(id)}`, {
       method: "DELETE",
+    }),
+  createComparisonSet: (payload: ComparisonSetCreateRequest) =>
+    requestJson<ComparisonSetResponse>("/api/scenarios/comparisons", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  getComparisonSet: (slug: string) =>
+    requestJson<ComparisonSetResponse>(`/api/scenarios/comparisons/${encodeURIComponent(slug)}`, {
+      cache: "no-store",
     }),
 };

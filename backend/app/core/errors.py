@@ -6,6 +6,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.core.logging import request_id_ctx
 
@@ -113,6 +114,26 @@ def register_exception_handlers(app: FastAPI) -> None:
             content=_error_envelope(
                 code=f"HTTP_{exc.status_code}",
                 message=str(exc.detail),
+            ),
+        )
+
+    @app.exception_handler(IntegrityError)
+    async def handle_integrity_error(_request: Request, _exc: IntegrityError) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_409_CONFLICT,
+            content=_error_envelope(
+                code="DATABASE_CONSTRAINT_VIOLATION",
+                message="Database integrity constraint or uniqueness rule violated.",
+            ),
+        )
+
+    @app.exception_handler(OperationalError)
+    async def handle_operational_error(_request: Request, _exc: OperationalError) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content=_error_envelope(
+                code="DATABASE_UNAVAILABLE",
+                message="PostgreSQL database connection failed or was interrupted.",
             ),
         )
 

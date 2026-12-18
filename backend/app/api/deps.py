@@ -15,5 +15,5 @@ def get_app_settings(request: Request) -> Settings:
     return get_settings()
 
 
-def get_db(settings: Settings = Depends(get_app_settings)) -> Generator[Session, None, None]:
+def get_db(settings: Settings = Depends(get_app_settings)) -> Generator[Session | None, None, None]:
     yield from get_db_session(settings)

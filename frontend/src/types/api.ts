@@ -81,9 +81,12 @@ export interface HourlySimulationPoint {
   demand_rps: number;
   desired_instances: number;
   active_instances: number;
+  fixed_instances: number;
   pending_scale_up_instances: number;
   provisioned_capacity_rps: number;
+  fixed_capacity_rps: number;
   target_capacity_rps: number;
+  idle_capacity_rps: number;
   utilization_pct: number;
   unserved_rps: number;
   sla_breach: boolean;
@@ -108,6 +111,14 @@ export interface ElasticitySimulationResult {
   monthly_instance_hours_720h: number;
   daily_compute_cost_inr: number;
   monthly_compute_cost_inr: number;
+  fixed_peak_instances: number;
+  fixed_monthly_instance_hours_720h: number;
+  fixed_monthly_compute_cost_inr: number;
+  fixed_reserved_monthly_compute_cost_inr: number;
+  elastic_vs_fixed_savings_inr: number;
+  elastic_vs_fixed_savings_pct: number;
+  fixed_overprovisioning_waste_inr: number;
+  elastic_overprovisioning_waste_inr: number;
   average_utilization_pct: number;
   peak_utilization_pct: number;
   sla_breach_hours: number;
@@ -311,6 +322,13 @@ export interface ScenarioCreateRequest {
   workload: WorkloadInput;
 }
 
+export interface ScenarioUpdateRequest {
+  title?: string | null;
+  description?: string | null;
+  is_public?: boolean | null;
+  workload?: WorkloadInput | null;
+}
+
 export interface ScenarioSummaryResponse {
   id: string;
   share_slug: string;
@@ -328,6 +346,7 @@ export interface ScenarioSummaryResponse {
   recommended_service_model: string;
   recommended_deployment_model: string;
   optimal_monthly_cost_inr: number;
+  evaluation_count?: number;
   created_at: string;
   updated_at: string;
 }
@@ -335,4 +354,17 @@ export interface ScenarioSummaryResponse {
 export interface ScenarioDetailResponse extends ScenarioSummaryResponse {
   hourly_traffic_rps: number[];
   evaluation: EstimateResponse;
+}
+
+export interface ComparisonSetCreateRequest {
+  title: string;
+  scenario_ids: string[];
+}
+
+export interface ComparisonSetResponse {
+  id: string;
+  share_slug: string;
+  title: string;
+  created_at: string;
+  scenarios: ScenarioDetailResponse[];
 }

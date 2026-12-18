@@ -80,7 +80,7 @@ Computes deterministic monthly cost breakdowns across On-Demand IaaS, Reserved I
 
 ## 4. `POST /api/elasticity/simulate`
 
-Executes the 24-hour auto-scaling state machine for a chosen tier (`paas`, `iaas_small`, `iaas_medium`, `iaas_large`) and returns hourly demand, desired vs active instances, scale-up lag queue, headroom absorption, SLA breaches, and 720-hour compute spend.
+Executes the 24-hour auto-scaling state machine for a chosen tier (`paas`, `iaas_small`, `iaas_medium`, `iaas_large`) and returns hourly demand, desired vs active instances, scale-up lag queue, headroom absorption, SLA breaches, 720-hour compute spend, **Fixed vs. Elastic provisioning comparison**, and **over-provisioning waste** (`fixed_overprovisioning_waste_inr`, `elastic_overprovisioning_waste_inr`).
 
 ---
 
@@ -98,9 +98,12 @@ Accepts either `github_url` (`https://github.com/<owner>/<repo>`) or `manifest_f
 
 ## 7. Scenario Studio Endpoints (`/api/scenarios`)
 
-Requires `DATABASE_URL` configured for Neon PostgreSQL (returns `503 DATABASE_UNAVAILABLE` when unconfigured):
+Requires `DATABASE_URL` configured for Neon PostgreSQL (returns `503 DATABASE_UNAVAILABLE` when unconfigured or unreachable):
 - `GET /api/scenarios` — List recent saved scenarios.
 - `POST /api/scenarios` — Evaluate and persist a scenario with a unique `share_slug`.
 - `GET /api/scenarios/share/{share_slug}` — Retrieve full scenario evaluation via shareable slug.
 - `GET /api/scenarios/{scenario_id}` — Retrieve scenario by UUID.
-- `DELETE /api/scenarios/{scenario_id}` — Delete scenario (`204 No Content`).
+- `PATCH /api/scenarios/{scenario_id}` — Update scenario title, description, visibility, or workload (appending a fresh evaluation snapshot).
+- `DELETE /api/scenarios/{scenario_id}` — Delete scenario (`204 No Content`, cascades to workloads, evaluations, and comparison items).
+- `POST /api/scenarios/comparisons` — Persist a named side-by-side comparison set (`2..4` distinct scenario UUIDs) with a shareable `cmp-*` slug.
+- `GET /api/scenarios/comparisons/{share_slug}` — Retrieve a persisted comparison set and its full scenario evaluations.

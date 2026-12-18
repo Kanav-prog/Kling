@@ -4,9 +4,9 @@ from datetime import datetime
 from typing import Any, Literal
 import uuid
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.schemas.common import WorkloadInput
+from app.schemas.common import WorkloadInput, validate_24h_rps_curve
 
 
 class HourlySimulationPoint(BaseModel):
@@ -14,9 +14,12 @@ class HourlySimulationPoint(BaseModel):
     demand_rps: float
     desired_instances: int
     active_instances: int
+    fixed_instances: int
     pending_scale_up_instances: int
     provisioned_capacity_rps: int
+    fixed_capacity_rps: int
     target_capacity_rps: float
+    idle_capacity_rps: float
     utilization_pct: float
     unserved_rps: float
     sla_breach: bool
@@ -41,6 +44,14 @@ class ElasticitySimulationResult(BaseModel):
     monthly_instance_hours_720h: int
     daily_compute_cost_inr: float
     monthly_compute_cost_inr: float
+    fixed_peak_instances: int
+    fixed_monthly_instance_hours_720h: int
+    fixed_monthly_compute_cost_inr: float
+    fixed_reserved_monthly_compute_cost_inr: float
+    elastic_vs_fixed_savings_inr: float
+    elastic_vs_fixed_savings_pct: float
+    fixed_overprovisioning_waste_inr: float
+    elastic_overprovisioning_waste_inr: float
     average_utilization_pct: float
     peak_utilization_pct: float
     sla_breach_hours: int
@@ -56,6 +67,11 @@ class ElasticitySimulationRequest(BaseModel):
     target_utilization: float = Field(default=0.70, ge=0.30, le=1.00)
     minimum_instances: int = Field(default=1, ge=1, le=500)
     scale_up_delay_hours: int = Field(default=1, ge=0, le=6)
+
+    @field_validator("hourly_traffic_rps")
+    @classmethod
+    def _validate_curve(cls, curve: list[float]) -> list[float]:
+        return validate_24h_rps_curve(curve)
 
 
 class TierCostSubBreakdown(BaseModel):
@@ -162,6 +178,17 @@ class CloudOptRequest(BaseModel):
     requires_os_control: bool = False
     requires_campus_data: bool = False
 
+    @field_validator("hourly_traffic_rps")
+    @classmethod
+    def _validate_curve(cls, curve: list[float]) -> list[float]:
+        return validate_24h_rps_curve(curve)
+
+    @model_validator(mode="after")
+    def _validate_storage_bounds(self) -> "CloudOptRequest":
+        if self.used_storage_gb > self.provisioned_storage_gb:
+            raise ValueError("used_storage_gb cannot exceed provisioned_storage_gb.")
+        return self
+
 
 class OptimizationFinding(BaseModel):
     id: str
@@ -241,6 +268,13 @@ class ScenarioCreateRequest(BaseModel):
     workload: WorkloadInput
 
 
+class ScenarioUpdateRequest(BaseModel):
+    title: str | None = Field(default=None, min_length=2, max_length=140)
+    description: str | None = Field(default=None, max_length=1000)
+    is_public: bool | None = None
+    workload: WorkloadInput | None = None
+
+
 class ScenarioSummaryResponse(BaseModel):
     id: uuid.UUID
     share_slug: str
@@ -258,6 +292,7 @@ class ScenarioSummaryResponse(BaseModel):
     recommended_service_model: str
     recommended_deployment_model: str
     optimal_monthly_cost_inr: float
+    evaluation_count: int = 1
     created_at: datetime
     updated_at: datetime
 
@@ -265,3 +300,23 @@ class ScenarioSummaryResponse(BaseModel):
 class ScenarioDetailResponse(ScenarioSummaryResponse):
     hourly_traffic_rps: list[float]
     evaluation: dict[str, Any]
+
+
+class ComparisonSetCreateRequest(BaseModel):
+    title: str = Field(min_length=2, max_length=140)
+    scenario_ids: list[uuid.UUID] = Field(min_length=2, max_length=4)
+
+    @field_validator("scenario_ids")
+    @classmethod
+    def _ensure_unique_ids(cls, ids: list[uuid.UUID]) -> list[uuid.UUID]:
+        if len(set(ids)) != len(ids):
+            raise ValueError("scenario_ids in a comparison set must be distinct.")
+        return ids
+
+
+class ComparisonSetResponse(BaseModel):
+    id: uuid.UUID
+    share_slug: str
+    title: str
+    created_at: datetime
+    scenarios: list[ScenarioDetailResponse]

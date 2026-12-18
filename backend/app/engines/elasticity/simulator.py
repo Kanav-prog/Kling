@@ -5,6 +5,7 @@ Respects official system parameters:
 - Minimum instances (default 1)
 - Scale-up delay (default 1 hour)
 - Hourly minimum billing increment across 720 monthly hours (30 diurnal cycles)
+- Computes Fixed vs. Elastic provisioning comparison, over-provisioning waste, and SLA breaches.
 """
 
 from decimal import Decimal, ROUND_CEILING, ROUND_HALF_UP
@@ -45,7 +46,7 @@ def run_elasticity_simulation(
     scale_up_delay_hours: int | None = None,
     catalog: OfficialCloudwiseCatalog = OFFICIAL_CATALOG,
 ) -> ElasticitySimulationResult:
-    """Simulate 24-hour auto-scaling behavior with explicit scale-up delay."""
+    """Simulate 24-hour auto-scaling behavior with explicit scale-up delay and fixed baseline comparison."""
     if len(hourly_traffic_rps) != 24:
         raise ValueError("hourly_traffic_rps must contain exactly 24 hourly values.")
 
@@ -72,6 +73,9 @@ def run_elasticity_simulation(
             needed = _ceil_div(demand, effective_capacity_per_instance)
             desired_per_hour.append(max(min_inst, needed))
 
+    fixed_peak_instances = max(desired_per_hour)
+    fixed_capacity_rps = fixed_peak_instances * instance_capacity_rps
+
     def _step_hour(
         hour_idx: int,
         current_active: int,
@@ -88,13 +92,11 @@ def run_elasticity_simulation(
             desired = desired_per_hour[hour_idx]
 
             if desired < next_active:
-                # Immediate scale-down at hourly billing boundary
                 next_active = max(min_inst, desired)
                 pending_queue = [0 for _ in pending_queue]
             else:
                 total_scheduled = next_active + sum(pending_queue)
                 if desired < total_scheduled:
-                    # Trim excess pending scale-ups no longer needed
                     excess = total_scheduled - desired
                     for i in range(len(pending_queue) - 1, -1, -1):
                         trim = min(pending_queue[i], excess)
@@ -111,6 +113,7 @@ def run_elasticity_simulation(
         prov_cap = next_active * instance_capacity_rps
         prov_cap_dec = Decimal(prov_cap)
         target_cap_dec = prov_cap_dec * target_util
+        idle_cap_dec = max(Decimal("0"), prov_cap_dec - demand)
         util_pct = (demand / prov_cap_dec * Decimal("100")) if prov_cap > 0 else Decimal("0")
         unserved = max(Decimal("0"), demand - prov_cap_dec)
         sla_breach = demand > prov_cap_dec
@@ -122,9 +125,12 @@ def run_elasticity_simulation(
             demand_rps=_q2(demand),
             desired_instances=desired_per_hour[hour_idx],
             active_instances=next_active,
+            fixed_instances=fixed_peak_instances,
             pending_scale_up_instances=sum(next_queue),
             provisioned_capacity_rps=prov_cap,
+            fixed_capacity_rps=fixed_capacity_rps,
             target_capacity_rps=_q2(target_cap_dec),
+            idle_capacity_rps=_q2(idle_cap_dec),
             utilization_pct=_q2(util_pct),
             unserved_rps=_q2(unserved),
             sla_breach=sla_breach,
@@ -136,7 +142,6 @@ def run_elasticity_simulation(
     active = desired_per_hour[0] if delay_hours == 0 else min_inst
     queue = [0 for _ in range(delay_hours)]
 
-    # Warm up one 24-hour cycle when modelling steady-state 30-day recurring operation
     if catalog.assumptions.steady_state_cyclic_autoscaling and delay_hours > 0:
         for h in range(24):
             active, queue, _, _ = _step_hour(h, active, queue)
@@ -156,15 +161,40 @@ def run_elasticity_simulation(
     daily_cost = Decimal(total_inst_hours_24h) * hourly_rate_inr
     monthly_cost = Decimal(monthly_inst_hours) * hourly_rate_inr
 
+    # Fixed peak provisioning comparison & over-provisioning waste
+    fixed_monthly_inst_hours = fixed_peak_instances * catalog.parameters.monthly_hours
+    fixed_monthly_cost = Decimal(fixed_monthly_inst_hours) * hourly_rate_inr
+    discount_mult = Decimal("1.00") - catalog.rate_card.reserved_iaas.discount_fraction
+    fixed_reserved_cost = (
+        fixed_monthly_cost * discount_mult if compute_option != "paas" else fixed_monthly_cost
+    )
+    elastic_vs_fixed_savings = max(Decimal("0"), fixed_monthly_cost - monthly_cost)
+    elastic_vs_fixed_pct = (
+        (elastic_vs_fixed_savings / fixed_monthly_cost * Decimal("100"))
+        if fixed_monthly_cost > Decimal("0")
+        else Decimal("0")
+    )
+
+    cap_dec = Decimal(instance_capacity_rps)
+    fixed_daily_idle_rps = sum(max(Decimal("0"), Decimal(fixed_capacity_rps) - d) for d in demands)
+    elastic_daily_idle_rps = sum(
+        max(Decimal("0"), Decimal(points[h].provisioned_capacity_rps) - demands[h]) for h in range(24)
+    )
+    fixed_waste_monthly = (fixed_daily_idle_rps / cap_dec) * hourly_rate_inr * Decimal(days_per_month)
+    elastic_waste_monthly = (elastic_daily_idle_rps / cap_dec) * hourly_rate_inr * Decimal(days_per_month)
+
     peak_rps = max(demands)
     min_rps = min(demands)
     avg_rps = sum(demands) / Decimal("24")
     peak_to_avg = (peak_rps / avg_rps) if avg_rps > Decimal("0") else Decimal("1.00")
 
     avg_util = (
-        sum(Decimal(str(p.utilization_pct)) for p in points) / Decimal("24")
-        if points
-        else Decimal("0")
+        sum(
+            (demands[h] / Decimal(points[h].provisioned_capacity_rps) * Decimal("100"))
+            for h in range(24)
+            if points[h].provisioned_capacity_rps > 0
+        )
+        / Decimal("24")
     )
     peak_util = max(Decimal(str(p.utilization_pct)) for p in points)
     sla_breach_hours = sum(1 for p in points if p.sla_breach)
@@ -188,6 +218,14 @@ def run_elasticity_simulation(
         monthly_instance_hours_720h=monthly_inst_hours,
         daily_compute_cost_inr=_q2(daily_cost),
         monthly_compute_cost_inr=_q2(monthly_cost),
+        fixed_peak_instances=fixed_peak_instances,
+        fixed_monthly_instance_hours_720h=fixed_monthly_inst_hours,
+        fixed_monthly_compute_cost_inr=_q2(fixed_monthly_cost),
+        fixed_reserved_monthly_compute_cost_inr=_q2(fixed_reserved_cost),
+        elastic_vs_fixed_savings_inr=_q2(elastic_vs_fixed_savings),
+        elastic_vs_fixed_savings_pct=_q2(elastic_vs_fixed_pct),
+        fixed_overprovisioning_waste_inr=_q2(fixed_waste_monthly),
+        elastic_overprovisioning_waste_inr=_q2(elastic_waste_monthly),
         average_utilization_pct=_q2(avg_util),
         peak_utilization_pct=_q2(peak_util),
         sla_breach_hours=sla_breach_hours,

@@ -164,15 +164,82 @@ export function CloudOptView() {
               <Input
                 type="number"
                 min={0}
+                max={form.provisioned_storage_gb}
                 className="font-tabular"
                 value={form.used_storage_gb}
                 onChange={(e) =>
                   setForm({
                     ...form,
-                    used_storage_gb: Math.max(0, Number(e.target.value) || 0),
+                    used_storage_gb: Math.min(
+                      form.provisioned_storage_gb,
+                      Math.max(0, Number(e.target.value) || 0)
+                    ),
                   })
                 }
               />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-[var(--cw-ink-secondary)]">
+                Active Users
+              </label>
+              <Input
+                type="number"
+                min={1}
+                className="font-tabular"
+                value={form.users}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    users: Math.max(1, Number(e.target.value) || 1),
+                  })
+                }
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-[var(--cw-ink-secondary)]">
+                Data Out (GB)
+              </label>
+              <Input
+                type="number"
+                min={0}
+                className="font-tabular"
+                value={form.data_out_gb}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    data_out_gb: Math.max(0, Number(e.target.value) || 0),
+                  })
+                }
+              />
+            </div>
+
+            <div className="space-y-1.5 lg:col-span-4">
+              <label className="text-xs font-medium text-[var(--cw-ink-secondary)]">
+                Observed 24-Hour Traffic Curve Preset
+              </label>
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {TRAFFIC_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      const updated = {
+                        ...form,
+                        hourly_traffic_rps: [...preset.curve],
+                      };
+                      setForm(updated);
+                      void executeAudit(updated);
+                    }}
+                    className="rounded-[3px] border border-[var(--cw-border-subtle)] bg-[var(--cw-canvas)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--cw-ink-secondary)] hover:border-[var(--cw-forest)] hover:text-[var(--cw-forest)] cursor-pointer"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
