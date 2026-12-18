@@ -25,7 +25,8 @@ CLOUDWISE is engineered exclusively for zero-cost tiers (**Vercel Hobby**, **Ren
 | `RATE_LIMIT_SCENARIO_READ_PER_MINUTE` | `120` | Protects PostgreSQL-backed `GET /api/scenarios*` endpoints. |
 | `RATE_LIMIT_REPOLENS_PER_MINUTE` | `15` | Protects GitHub/manifest inspection endpoint. |
 | `RATE_LIMIT_COMPUTE_PER_MINUTE` | `60` | Protects `/api/estimate`, `/api/elasticity/simulate`, `/api/cloudopt/analyze`. |
-| `TRUST_PROXY_HEADERS` | `true` *(on Render)* | Set `false` locally (ignores spoofed `X-Forwarded-For`); on Render's internal proxy network (`10.0.0.0/8` / `172.16.0.0/12`), set `true` with `TRUSTED_PROXY_HOPS=1` to read the proxy-appended rightmost client IP safely. |
+| `CLIENT_IP_MODE` | `render` | **Render Web Service only** (defaults to `peer` locally). Trusts a single validated `CF-Connecting-IP` header arriving via Render's internal load-balancer CIDRs (`TRUSTED_PROXY_CIDRS`); never trusts `X-Forwarded-For` or `X-Real-IP`, and fails safely with a sanitized warning if missing or malformed. |
+| `TRUSTED_PROXY_CIDRS` | `127.0.0.1/32,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16` | Default internal/loopback proxy ingress networks permitted to supply `CF-Connecting-IP` when `CLIENT_IP_MODE=render`. |
 | `GITHUB_API_TOKEN` | *(optional)* | Optional public read-only GitHub PAT to raise RepoLens rate limits from 60 to 5,000 req/hr. |
 
 - **Render Build Command**: `pip install -r requirements.txt && alembic upgrade head`
