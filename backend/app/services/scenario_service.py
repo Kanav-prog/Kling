@@ -1,0 +1,92 @@
+"""Scenario Studio persistence service backed by PostgreSQL."""
+
+import uuid
+from sqlalchemy.orm import Session
+
+from app.core.errors import ResourceNotFoundError
+from app.models.scenario import Scenario
+from app.repositories.scenario_repository import ScenarioRepository
+from app.schemas.estimation import (
+    ScenarioCreateRequest,
+    ScenarioDetailResponse,
+    ScenarioSummaryResponse,
+)
+from app.services.estimation_service import evaluate_workload_estimate
+
+
+def _to_summary(scenario: Scenario) -> ScenarioSummaryResponse:
+    wl = scenario.workload
+    latest_eval = scenario.evaluations[0]
+    return ScenarioSummaryResponse(
+        id=scenario.id,
+        share_slug=scenario.share_slug,
+        title=scenario.title,
+        description=scenario.description,
+        source_module=scenario.source_module,
+        is_public=scenario.is_public,
+        active_users=wl.active_users,
+        peak_rps=float(wl.peak_rps),
+        avg_rps=float(wl.avg_rps),
+        storage_gb=float(wl.storage_gb),
+        data_out_gb=float(wl.data_out_gb),
+        requires_os_control=wl.requires_os_control,
+        requires_campus_data=wl.requires_campus_data,
+        recommended_service_model=latest_eval.recommended_service_model,
+        recommended_deployment_model=latest_eval.recommended_deployment_model,
+        optimal_monthly_cost_inr=float(latest_eval.optimal_monthly_cost_inr),
+        created_at=scenario.created_at,
+        updated_at=scenario.updated_at,
+    )
+
+
+def _to_detail(scenario: Scenario) -> ScenarioDetailResponse:
+    summary = _to_summary(scenario)
+    latest_eval = scenario.evaluations[0]
+    return ScenarioDetailResponse(
+        **summary.model_dump(),
+        hourly_traffic_rps=list(scenario.workload.hourly_traffic_rps),
+        evaluation=latest_eval.evaluation_payload,
+    )
+
+
+def create_saved_scenario(session: Session, payload: ScenarioCreateRequest) -> ScenarioDetailResponse:
+    estimate = evaluate_workload_estimate(payload.workload)
+    repo = ScenarioRepository(session)
+    created = repo.create(
+        title=payload.title,
+        description=payload.description,
+        source_module=payload.source_module,
+        is_public=payload.is_public,
+        workload=payload.workload,
+        estimate=estimate,
+    )
+    return _to_detail(created)
+
+
+def list_saved_scenarios(session: Session) -> list[ScenarioSummaryResponse]:
+    repo = ScenarioRepository(session)
+    return [_to_summary(item) for item in repo.list_recent()]
+
+
+def get_scenario_by_id(session: Session, scenario_id: uuid.UUID) -> ScenarioDetailResponse:
+    repo = ScenarioRepository(session)
+    scenario = repo.get_by_id(scenario_id)
+    if scenario is None:
+        raise ResourceNotFoundError("Scenario", str(scenario_id))
+    return _to_detail(scenario)
+
+
+def get_scenario_by_slug(session: Session, share_slug: str) -> ScenarioDetailResponse:
+    repo = ScenarioRepository(session)
+    scenario = repo.get_by_share_slug(share_slug)
+    if scenario is None:
+        raise ResourceNotFoundError("Shared scenario", share_slug)
+    return _to_detail(scenario)
+
+
+def delete_saved_scenario(session: Session, scenario_id: uuid.UUID) -> None:
+    repo = ScenarioRepository(session)
+    scenario = repo.get_by_id(scenario_id)
+    if scenario is None:
+        raise ResourceNotFoundError("Scenario", str(scenario_id))
+    repo.delete(scenario)

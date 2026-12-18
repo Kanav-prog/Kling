@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cloudwise-backend"
+version = "0.1.0"
+description = "CLOUDWISE — Cloud Architecture, Cost Estimation, Simulation, and Optimization Engine"
+readme = "../README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi==0.115.11",
+    "uvicorn[standard]==0.34.0",
+    "pydantic==2.10.6",
+    "pydantic-settings==2.8.1",
+    "sqlalchemy==2.0.38",
+    "alembic==1.15.1",
+    "psycopg[binary]==3.2.6",
+    "httpx==0.28.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.3.5",
+    "pytest-asyncio==0.25.3",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-q --strict-markers"

@@ -1,0 +1,67 @@
+"""CLOUDWISE FastAPI Application Entrypoint."""
+
+from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator
+import logging
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.routes.router import api_router
+from app.core.config import Settings, get_settings
+from app.core.errors import register_exception_handlers
+from app.core.logging import configure_logging
+from app.core.security import SecurityAndTelemetryMiddleware
+
+
+def create_app(settings_override: Settings | None = None) -> FastAPI:
+    """Application factory supporting deterministic test configuration overrides."""
+    settings = settings_override or get_settings()
+    configure_logging(settings.log_level)
+    logger = logging.getLogger("cloudwise.startup")
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        logger.info(
+            "Starting %s v%s (env=%s, problem=%d)",
+            settings.app_name,
+            settings.app_version,
+            settings.app_env,
+            settings.problem_number,
+        )
+        yield
+        logger.info("Shutting down %s", settings.app_name)
+
+    app = FastAPI(
+        title=settings.app_name,
+        version=settings.app_version,
+        description=(
+            "CLOUDWISE — Deterministic Cloud Architecture Recommendation, Cost Estimation, "
+            "24-Hour Elasticity Simulation, Repository Analysis, and Infrastructure Optimization API."
+        ),
+        docs_url="/docs",
+        redoc_url="/redoc",
+        openapi_url="/openapi.json",
+        lifespan=lifespan,
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origin_list,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+        allow_headers=["*"],
+        expose_headers=["X-Request-ID", "X-Response-Time-Ms"],
+    )
+    app.add_middleware(
+        SecurityAndTelemetryMiddleware,
+        max_body_bytes=settings.max_request_body_bytes,
+    )
+
+    register_exception_handlers(app)
+    app.state.settings = settings
+    app.include_router(api_router)
+    return app
+
+
+app = create_app()
