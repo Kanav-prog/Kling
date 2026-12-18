@@ -54,9 +54,14 @@ test.describe("CLOUDWISE Real-Browser End-to-End Suite", () => {
 
     await expect(page.getByText("Fixed Peak Fleet vs. Elastic Auto-Scaling")).toBeVisible();
 
-    // Switch tier to IaaS Small and scale-up delay to 2 hours
-    await page.locator("select").first().selectOption("iaas_small");
+    // Confirm official PS-02 defaults on initial page load: 70% util, min 1 instance, 1h scale-up delay
     const numInputs = page.locator('input[type="number"]');
+    await expect(numInputs.nth(0)).toHaveValue("70");
+    await expect(numInputs.nth(1)).toHaveValue("1");
+    await expect(numInputs.nth(2)).toHaveValue("1");
+
+    // Optionally test 2-hour delay override, then verify Official PS-02 Defaults button restores 1h
+    await page.locator("select").first().selectOption("iaas_small");
     await numInputs.nth(2).fill("2");
     await page.getByRole("button", { name: /Run 24h Simulation/i }).click();
 
@@ -65,6 +70,11 @@ test.describe("CLOUDWISE Real-Browser End-to-End Suite", () => {
     await expect(page.locator(".recharts-responsive-container")).toHaveCount(2);
     await expect(page.getByRole("cell", { name: "00:00" })).toBeVisible();
     await expect(page.getByRole("cell", { name: "23:00" })).toBeVisible();
+
+    await page.getByRole("button", { name: /Official PS-02 Defaults/i }).click();
+    await expect(numInputs.nth(0)).toHaveValue("70");
+    await expect(numInputs.nth(1)).toHaveValue("1");
+    await expect(numInputs.nth(2)).toHaveValue("1");
   });
 
   test("4. RepoLens live public GitHub repository analysis and invalid URL rejection", async ({

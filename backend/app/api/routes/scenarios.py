@@ -35,7 +35,17 @@ router = APIRouter(prefix="/api/scenarios", tags=["Scenario Studio"])
     response_model=list[ScenarioSummaryResponse],
     summary="List saved scenarios stored in PostgreSQL (read-only metadata)",
 )
-def list_scenarios(db: Session | None = Depends(get_db)) -> list[ScenarioSummaryResponse]:
+def list_scenarios(
+    request: Request,
+    settings: Settings = Depends(get_app_settings),
+    db: Session | None = Depends(get_db),
+) -> list[ScenarioSummaryResponse]:
+    enforce_rate_limit(
+        request,
+        settings,
+        bucket="scenario_read",
+        max_per_minute=settings.rate_limit_scenario_read_per_minute,
+    )
     return list_saved_scenarios(db)
 
 
@@ -87,9 +97,17 @@ def create_comparison(
     summary="Retrieve a persisted side-by-side comparison set via read-only shareable slug",
 )
 def get_comparison(
+    request: Request,
     share_slug: str,
+    settings: Settings = Depends(get_app_settings),
     db: Session | None = Depends(get_db),
 ) -> ComparisonSetResponse:
+    enforce_rate_limit(
+        request,
+        settings,
+        bucket="scenario_read",
+        max_per_minute=settings.rate_limit_scenario_read_per_minute,
+    )
     return get_comparison_set_by_slug(db, share_slug)
 
 
@@ -99,9 +117,17 @@ def get_comparison(
     summary="Retrieve a saved scenario via its read-only shareable URL slug",
 )
 def get_shared_scenario(
+    request: Request,
     share_slug: str,
+    settings: Settings = Depends(get_app_settings),
     db: Session | None = Depends(get_db),
 ) -> ScenarioDetailResponse:
+    enforce_rate_limit(
+        request,
+        settings,
+        bucket="scenario_read",
+        max_per_minute=settings.rate_limit_scenario_read_per_minute,
+    )
     return get_scenario_by_slug(db, share_slug)
 
 
@@ -111,9 +137,17 @@ def get_shared_scenario(
     summary="Retrieve full saved scenario detail by UUID (read-only)",
 )
 def get_scenario(
+    request: Request,
     scenario_id: uuid.UUID,
+    settings: Settings = Depends(get_app_settings),
     db: Session | None = Depends(get_db),
 ) -> ScenarioDetailResponse:
+    enforce_rate_limit(
+        request,
+        settings,
+        bucket="scenario_read",
+        max_per_minute=settings.rate_limit_scenario_read_per_minute,
+    )
     return get_scenario_by_id(db, scenario_id)
 
 

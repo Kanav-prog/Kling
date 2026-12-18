@@ -22,8 +22,10 @@ CLOUDWISE is engineered exclusively for zero-cost tiers (**Vercel Hobby**, **Ren
 | `MAX_REQUEST_BODY_BYTES` | `524288` | Enforces 512 KB request payload ceiling (`413 Payload Too Large`). |
 | `RATE_LIMIT_ENABLED` | `true` | Enables per-IP sliding-window rate limits (`429` + `Retry-After`). |
 | `RATE_LIMIT_SCENARIO_WRITE_PER_MINUTE` | `20` | Protects `POST`, `PATCH`, and `DELETE` scenario mutations. |
+| `RATE_LIMIT_SCENARIO_READ_PER_MINUTE` | `120` | Protects PostgreSQL-backed `GET /api/scenarios*` endpoints. |
 | `RATE_LIMIT_REPOLENS_PER_MINUTE` | `15` | Protects GitHub/manifest inspection endpoint. |
 | `RATE_LIMIT_COMPUTE_PER_MINUTE` | `60` | Protects `/api/estimate`, `/api/elasticity/simulate`, `/api/cloudopt/analyze`. |
+| `TRUST_PROXY_HEADERS` | `true` *(on Render)* | Set `false` locally (ignores spoofed `X-Forwarded-For`); on Render's internal proxy network (`10.0.0.0/8` / `172.16.0.0/12`), set `true` with `TRUSTED_PROXY_HOPS=1` to read the proxy-appended rightmost client IP safely. |
 | `GITHUB_API_TOKEN` | *(optional)* | Optional public read-only GitHub PAT to raise RepoLens rate limits from 60 to 5,000 req/hr. |
 
 - **Render Build Command**: `pip install -r requirements.txt && alembic upgrade head`

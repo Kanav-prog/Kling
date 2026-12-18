@@ -58,8 +58,14 @@ class Settings(BaseSettings):
     # Endpoint rate limiting (sliding 60-second window per client IP)
     rate_limit_enabled: bool = True
     rate_limit_scenario_write_per_minute: int = 20
+    rate_limit_scenario_read_per_minute: int = 120
     rate_limit_repolens_per_minute: int = 15
     rate_limit_compute_per_minute: int = 60
+
+    # Reverse-proxy client IP trust policy (disabled by default to prevent header spoofing)
+    trust_proxy_headers: bool = False
+    trusted_proxy_cidrs: str = "127.0.0.1/32,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+    trusted_proxy_hops: int = 1
 
     @field_validator("student_roll_number", "git_commit_sha", "render_git_commit", "database_url", "github_api_token", mode="before")
     @classmethod

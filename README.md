@@ -110,8 +110,8 @@ npm run dev
 # Backend Pytest suite
 cd backend && .venv/bin/pytest -v
 
-# Frontend strict TypeScript check & production build
-cd frontend && npm run typecheck && npm run build
+# Frontend strict TypeScript check, production build & Playwright Chrome E2E suite
+cd frontend && npm run typecheck && npm run build && npm run test:e2e
 ```
 
 ---

@@ -6,8 +6,8 @@ CLOUDWISE uses a **clean modular monolith** separating a stateless **FastAPI** a
 
 ```mermaid
 flowchart TD
-    UI["Next.js 15 App Router Frontend\nEditorial Design System (#F4F1E9 / #263C32 / #272B28)"]
-    API["FastAPI HTTP & Security Boundary\nCORS · Payload Caps · Structured Errors · X-Request-ID"]
+    UI["Next.js 15.5.31 App Router Frontend\nEditorial Design System (#F4F1E9 / #263C32 / #272B28)"]
+    API["FastAPI HTTP & Security Boundary\nCORS · Anti-Spoof Rate Limits · Payload Caps · X-Request-ID"]
     SVC["Stateless Application Services\nEstimation · Health · Scenario Studio · RepoLens · CloudOpt"]
     ENG["Six Pure Deterministic Domain Engines (Decimal Math)"]
     AI["Advisory Narrative Formatter (app/ai)\nDownstream Read-Only · Never Computes Costs"]
@@ -33,8 +33,8 @@ flowchart TD
 
 ## 3. Relational Database Schema (PostgreSQL)
 
-Managed via Alembic (`backend/alembic/versions/0001_initial_cloudwise_schema.py`):
-- `scenarios`: UUID primary key, unique indexed `share_slug`, `source_module` check constraint, timestamps.
+Managed via Alembic (`0001_initial_cloudwise_schema` and `0002_scenario_edit_token`):
+- `scenarios`: UUID primary key, unique indexed `share_slug`, `edit_token_hash` (SHA-256 digest of creator token), `source_module` check constraint, timestamps.
 - `scenario_workloads`: 1-to-1 child table (`ON DELETE CASCADE`) with `CheckConstraint`s enforcing positive user counts and non-negative storage, egress, and RPS metrics.
 - `scenario_evaluations`: Audit snapshots of deterministic engine outputs (`Numeric(14, 2)` optimal monthly cost + JSON evaluation payload) indexed by `(scenario_id, evaluated_at)`.
 - `scenario_comparison_sets` & `scenario_comparison_items`: Normalized many-to-many join tables with `UniqueConstraint(comparison_set_id, scenario_id)`.
@@ -44,3 +44,5 @@ Managed via Alembic (`backend/alembic/versions/0001_initial_cloudwise_schema.py`
 - **No Fabricated Telemetry**: `STUDENT_ROLL_NUMBER` defaults to `None` until configured by the student; `commit_hash` resolves directly from `.git` metadata or deployment commit SHA variables.
 - **No Mock Databases**: When `DATABASE_URL` is unset, `GET /health` reports `configured: false` and `/api/scenarios` returns HTTP `503 DATABASE_UNAVAILABLE` rather than silently substituting local disk or SQLite.
 - **Untrusted Repository Handling**: RepoLens restricts remote URLs strictly to `https://github.com/<owner>/<repo>`, enforces 64 KB per-manifest caps, redacts credential patterns, and never clones or executes code.
+- **Scenario Mutation Ownership**: `POST /api/scenarios` issues a one-time 256-bit `cwt_*` token to the creator and stores only its SHA-256 digest; `PATCH` and `DELETE` require `X-Scenario-Edit-Token` (`hmac.compare_digest`), keeping public share slugs strictly read-only.
+- **Anti-Spoofing Rate Limiting**: Sliding-window per-IP rate limits ignore caller-supplied `X-Forwarded-For` / `X-Real-IP` headers unless `TRUST_PROXY_HEADERS=true` and the immediate peer socket matches `TRUSTED_PROXY_CIDRS` (reading right-to-left proxy hops).
