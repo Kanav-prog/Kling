@@ -1,4 +1,4 @@
-/** Typed REST client for CLOUDWISE FastAPI backend with structured error parsing. */
+/** Typed REST client for KLING FastAPI backend with structured error parsing. */
 
 import type {
   CloudOptRequest,
@@ -72,10 +72,10 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
       throw err;
     }
     if (err instanceof Error && err.name === "AbortError") {
-      throw new ApiRequestError("Request to CLOUDWISE backend timed out.", 504, "REQUEST_TIMEOUT");
+      throw new ApiRequestError("Request to KLING backend timed out.", 504, "REQUEST_TIMEOUT");
     }
     throw new ApiRequestError(
-      `Unable to reach CLOUDWISE backend at ${API_BASE_URL}. Ensure the FastAPI server is running.`,
+      `Unable to reach KLING backend at ${API_BASE_URL}. Ensure the FastAPI server is running.`,
       0,
       "NETWORK_UNREACHABLE"
     );

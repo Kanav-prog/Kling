@@ -1,25 +1,74 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("CLOUDWISE Real-Browser End-to-End Suite", () => {
-  test("1. Overview telemetry, live PostgreSQL health, and rate-card Recharts rendering", async ({
+test.describe("KLING Real-Browser End-to-End Suite", () => {
+  test("1. Public KLING marketing website (/): hero, Bento features, workflow, and workspace entry", async ({
     page,
   }) => {
     await page.goto("/");
 
+    const marketingNav = page.getByRole("navigation", { name: "Marketing navigation" });
+    await expect(marketingNav.getByRole("link", { name: "Home" })).toBeVisible();
+    await expect(marketingNav.getByRole("link", { name: "Platform" })).toBeVisible();
+    await expect(marketingNav.getByRole("link", { name: "Features" })).toBeVisible();
+    await expect(marketingNav.getByRole("link", { name: "How it works" })).toBeVisible();
+
+    await expect(
+      page.getByRole("heading", { name: /Your cloud\.\s*Under control\./i })
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        "Understand infrastructure costs, predict scaling requirements, and discover smarter ways to run your cloud."
+      )
+    ).toBeVisible();
+
+    // Verify all five Bento feature cards render
+    await expect(
+      page.getByRole("heading", { name: "Intelligent Cloud Architecture" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Elasticity Simulation" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Repository Intelligence" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Infrastructure Optimization" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Scenario Management" })
+    ).toBeVisible();
+
+    // Navigate from Hero primary CTA into Application Workspace Overview
+    await page.getByRole("link", { name: /Explore KLING/i }).first().click();
+    await expect(page).toHaveURL(/\/overview/);
+    await expect(
+      page.getByRole("heading", { name: "Infrastructure Telemetry & Cost Overview" })
+    ).toBeVisible();
+  });
+
+  test("2. Workspace Overview (/overview): telemetry, live PostgreSQL health, analytics, and Recharts rendering", async ({
+    page,
+  }) => {
+    await page.goto("/overview");
+
     await expect(page.getByText("FastAPI Engine Online")).toBeVisible();
     await expect(page.getByText("PostgreSQL Connected")).toBeVisible();
     await expect(page.getByRole("main").getByText("Problem #2")).toBeVisible();
+    await expect(page.getByText("Five-Model Reference Cost Benchmark")).toBeVisible();
+    await expect(page.getByText("Over-Provisioning & Hybrid Arbitrage")).toBeVisible();
     await expect(page.getByRole("cell", { name: "IaaS Small" })).toBeVisible();
     await expect(page.getByRole("cell", { name: "Managed PaaS" })).toBeVisible();
 
-    const chartSvg = page.locator(".recharts-responsive-container svg.recharts-surface").first();
+    const chartSvg = page
+      .locator(".recharts-responsive-container svg.recharts-surface")
+      .first();
     await expect(chartSvg).toBeVisible();
     const box = await chartSvg.boundingBox();
     expect(box?.width ?? 0).toBeGreaterThan(150);
     expect(box?.height ?? 0).toBeGreaterThan(120);
   });
 
-  test("2. Cloud Architect workload submission, OS-control constraint disqualification, and charts", async ({
+  test("3. Cloud Architect workload submission, OS-control constraint disqualification, and charts", async ({
     page,
   }) => {
     await page.goto("/architect");
@@ -47,7 +96,7 @@ test.describe("CLOUDWISE Real-Browser End-to-End Suite", () => {
     await expect(page.locator(".recharts-responsive-container")).toHaveCount(2);
   });
 
-  test("3. Elasticity Lab 24-hour simulation, Fixed-vs-Elastic waste comparison, and charts", async ({
+  test("4. Elasticity Lab 24-hour simulation, Fixed-vs-Elastic waste comparison, and charts", async ({
     page,
   }) => {
     await page.goto("/elasticity");
@@ -77,7 +126,7 @@ test.describe("CLOUDWISE Real-Browser End-to-End Suite", () => {
     await expect(numInputs.nth(2)).toHaveValue("1");
   });
 
-  test("4. RepoLens live public GitHub repository analysis and invalid URL rejection", async ({
+  test("5. RepoLens live public GitHub repository analysis and invalid URL rejection", async ({
     page,
   }) => {
     await page.goto("/repolens");
@@ -103,7 +152,7 @@ test.describe("CLOUDWISE Real-Browser End-to-End Suite", () => {
     await expect(page.getByText("Python 3")).toBeVisible();
   });
 
-  test("5. CloudOpt infrastructure optimization audit and interactive inputs", async ({
+  test("6. CloudOpt infrastructure optimization audit and interactive inputs", async ({
     page,
   }) => {
     await page.goto("/cloudopt");
@@ -120,7 +169,7 @@ test.describe("CLOUDWISE Real-Browser End-to-End Suite", () => {
     await expect(page.getByText("Optimal Hybrid Reserved + Burst Split")).toBeVisible();
   });
 
-  test("6. Scenario Studio full lifecycle: create, reload persistence, read-only share in anonymous browser, compare, update, delete & empty state", async ({
+  test("7. Scenario Studio full lifecycle: create, reload persistence, read-only share in anonymous browser, compare, update, delete & empty state", async ({
     page,
     browser,
   }) => {
@@ -181,9 +230,7 @@ test.describe("CLOUDWISE Real-Browser End-to-End Suite", () => {
     const cmpSlug = cmpText.match(/(cmp-[a-z0-9]+)/)![1];
 
     await page.goto(`/scenarios?compare=${cmpSlug}`);
-    await expect(
-      page.getByText(/Loaded shared comparison set/i)
-    ).toBeVisible();
+    await expect(page.getByText(/Loaded shared comparison set/i)).toBeVisible();
     await expect(page.getByText("Side-by-Side Matrix")).toBeVisible();
 
     // Inline update (Rename) Scenario Alpha using creator edit token
@@ -209,12 +256,15 @@ test.describe("CLOUDWISE Real-Browser End-to-End Suite", () => {
     ).toHaveCount(0);
 
     // Clear staged shelf items to confirm EmptyState renders cleanly
-    await page.evaluate(() => window.localStorage.removeItem("cloudwise.staged_scenarios.v1"));
+    await page.evaluate(() => {
+      window.localStorage.removeItem("kling.staged_scenarios.v1");
+      window.localStorage.removeItem("cloudwise.staged_scenarios.v1");
+    });
     await page.reload();
     await expect(page.getByText("No Scenarios Saved or Staged Yet")).toBeVisible();
   });
 
-  test("7. Loading states, simulated API failure error banner, and retry recovery", async ({
+  test("8. Loading states, simulated API failure error banner, and retry recovery", async ({
     page,
   }) => {
     let interceptCount = 0;
@@ -238,12 +288,22 @@ test.describe("CLOUDWISE Real-Browser End-to-End Suite", () => {
     await expect(page.getByText("Recommended Service Model")).toBeVisible();
   });
 
-  test("8. Responsive mobile layout (375x812) drawer navigation and zero horizontal overflow", async ({
+  test("9. Responsive mobile layout (375x812) across marketing site & workspace drawer with zero horizontal overflow", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto("/");
 
+    // Check mobile marketing homepage first
+    await page.goto("/");
+    const marketingMenuBtn = page.getByRole("button", { name: "Open menu" });
+    await expect(marketingMenuBtn).toBeVisible();
+    const homeOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 2
+    );
+    expect(homeOverflow).toBe(false);
+
+    // Check mobile workspace navigation drawer on /overview -> /elasticity
+    await page.goto("/overview");
     const menuButton = page.getByRole("button", { name: "Open navigation" });
     await expect(menuButton).toBeVisible();
     await menuButton.click();

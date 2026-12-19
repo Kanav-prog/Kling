@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Local comparison staging shelf so users can stage scenarios from Cloud Architect / RepoLens
- * for side-by-side comparison and portable share URLs even before Neon DATABASE_URL is configured,
- * while clearly distinguishing staged browser items from PostgreSQL-persisted scenarios.
+ * Local comparison staging shelf for Scenario Studio.
+ * Reads both `kling.staged_scenarios.v1` and legacy `cloudwise.staged_scenarios.v1`
+ * for seamless backward compatibility.
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -16,14 +16,17 @@ export interface StagedScenarioItem {
   estimate: EstimateResponse;
 }
 
-const STORAGE_KEY = "cloudwise.staged_scenarios.v1";
+export const STAGED_STORAGE_KEY = "kling.staged_scenarios.v1";
+const LEGACY_STORAGE_KEY = "cloudwise.staged_scenarios.v1";
 
 export function useStagedScenarios() {
   const [items, setItems] = useState<StagedScenarioItem[]>([]);
 
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
+      const raw =
+        window.localStorage.getItem(STAGED_STORAGE_KEY) ??
+        window.localStorage.getItem(LEGACY_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as StagedScenarioItem[];
         if (Array.isArray(parsed)) {
@@ -38,7 +41,8 @@ export function useStagedScenarios() {
   const persist = useCallback((next: StagedScenarioItem[]) => {
     setItems(next);
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next.slice(0, 12)));
+      window.localStorage.setItem(STAGED_STORAGE_KEY, JSON.stringify(next.slice(0, 12)));
+      window.localStorage.removeItem(LEGACY_STORAGE_KEY);
     } catch {
       // Ignore quota errors
     }

@@ -54,6 +54,10 @@ playwright-report/
 .idea/
 .DS_Store
 Thumbs.db
+*.swp
+.*.swp
+*.swo
+*~
 *.log
 npm-debug.log*
 yarn-debug.log*

@@ -1,4 +1,4 @@
-"""CLOUDWISE FastAPI Application Entrypoint."""
+"""KLING FastAPI Application Entrypoint."""
 
 from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
@@ -37,8 +37,9 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         title=settings.app_name,
         version=settings.app_version,
         description=(
-            "CLOUDWISE — Deterministic Cloud Architecture Recommendation, Cost Estimation, "
-            "24-Hour Elasticity Simulation, Repository Analysis, and Infrastructure Optimization API."
+            "KLING — Intelligent Cloud Infrastructure & Cost Optimization Platform API: "
+            "Deterministic Architecture Recommendation, Cost Estimation, 24-Hour Elasticity Simulation, "
+            "Repository Intelligence, and Infrastructure Optimization."
         ),
         docs_url="/docs",
         redoc_url="/redoc",

@@ -1,58 +1,56 @@
-/* CLOUDWISE Canonical Design System Tokens
- * Direction: Editorial Minimalism & Premium Financial Intelligence
- * Palette: Warm Ivory (#F4F1E9), Forest Green (#263C32), Charcoal (#272B28)
+/* KLING Canonical Dark SaaS Design System Tokens
+ * Product: KLING — Intelligent Cloud Infrastructure & Cost Optimization Platform
+ * Visual Reference: Near-black layered obsidian surfaces, selective atmospheric lighting,
+ * primary orange (#E56B35) actions, and selective purple (#A52BE2) & blue (#1679D4) accents.
  */
 
 :root {
-  /* Surfaces */
-  --cw-canvas: #F4F1E9;
-  --cw-paper: #FAF8F3;
-  --cw-inset: #ECE7DC;
-  --cw-inset-hover: #E3DDD0;
+  /* Core Layered Dark Surfaces */
+  --kl-bg: #090909;
+  --kl-surface: #111113;
+  --kl-surface-elevated: #19191D;
+  --kl-surface-hover: #212127;
+  --kl-surface-subtle: #0D0D10;
 
-  /* Brand & Accent — Forest Green */
-  --cw-forest: #263C32;
-  --cw-forest-hover: #1D2F27;
-  --cw-forest-muted: #3A5649;
-  --cw-forest-tint: #E3EAE6;
-  --cw-forest-border: #B6C7BD;
+  /* Borders & Hairlines */
+  --kl-border: #27272A;
+  --kl-border-subtle: rgba(255, 255, 255, 0.07);
+  --kl-border-strong: #3A3A42;
 
-  /* Ink & Typography — Charcoal Hierarchy */
-  --cw-ink-primary: #272B28;
-  --cw-ink-secondary: #4E5550;
-  --cw-ink-tertiary: #6E7570;
-  --cw-ink-on-forest: #F4F1E9;
+  /* Brand & Selective Accent Colors */
+  --kl-orange: #E56B35;
+  --kl-orange-hover: #F07A45;
+  --kl-orange-soft: rgba(229, 107, 53, 0.14);
+  --kl-orange-border: rgba(229, 107, 53, 0.34);
 
-  /* Ledger Hairlines & Borders */
-  --cw-border-subtle: #D8D3C6;
-  --cw-border-strong: #BBB4A3;
+  --kl-purple: #A52BE2;
+  --kl-purple-soft: rgba(165, 43, 226, 0.14);
+  --kl-purple-border: rgba(165, 43, 226, 0.34);
 
-  /* Accessible Restrained Status Colors */
-  --cw-status-ok-fg: #1F4E37;
-  --cw-status-ok-bg: #E2ECE5;
-  --cw-status-ok-border: #B5CBBF;
+  --kl-blue: #1679D4;
+  --kl-blue-soft: rgba(22, 121, 212, 0.15);
+  --kl-blue-border: rgba(22, 121, 212, 0.35);
 
-  --cw-status-warn-fg: #754F18;
-  --cw-status-warn-bg: #F3EAD9;
-  --cw-status-warn-border: #DCC69E;
+  /* Typography Colors */
+  --kl-text: #F5F5F5;
+  --kl-text-secondary: #C4C4CC;
+  --kl-text-muted: #92929A;
+  --kl-text-dim: #65656E;
 
-  --cw-status-err-fg: #872B26;
-  --cw-status-err-bg: #F4E3E1;
-  --cw-status-err-border: #DFB7B2;
+  /* Semantic Status Colors (Dark-mode calibrated) */
+  --kl-ok-fg: #4ADE80;
+  --kl-ok-bg: rgba(34, 197, 94, 0.12);
+  --kl-ok-border: rgba(34, 197, 94, 0.28);
 
-  /* Editorial Financial Chart Series */
-  --cw-chart-1: #263C32;
-  --cw-chart-2: #8B693D;
-  --cw-chart-3: #4E6D5E;
-  --cw-chart-4: #994933;
-  --cw-chart-5: #5E6560;
+  --kl-warn-fg: #FBBF24;
+  --kl-warn-bg: rgba(245, 158, 11, 0.12);
+  --kl-warn-border: rgba(245, 158, 11, 0.28);
+
+  --kl-err-fg: #F87171;
+  --kl-err-bg: rgba(239, 68, 68, 0.12);
+  --kl-err-border: rgba(239, 68, 68, 0.28);
 
   /* Font Stacks */
-  --font-editorial: "DM Serif Display", Georgia, Cambria, "Times New Roman", serif;
-  --font-interface: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono-num: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-
-  /* Geometry */
-  --cw-radius-sm: 4px;
-  --cw-radius-md: 6px;
+  --font-sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }

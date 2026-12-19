@@ -1,6 +1,6 @@
-# CLOUDWISE — Production Environment Variables & Free-Tier Deployment Guide
+# KLING — Production Environment Variables & Free-Tier Deployment Guide
 
-CLOUDWISE is engineered exclusively for zero-cost tiers (**Vercel Hobby**, **Render Free**, and **Neon Free**) with zero paid APIs or credit-card-gated dependencies.
+KLING is engineered exclusively for zero-cost tiers (**Vercel Hobby**, **Render Free**, and **Neon Free**) with zero paid APIs or credit-card-gated dependencies.
 
 ---
 
@@ -12,7 +12,7 @@ CLOUDWISE is engineered exclusively for zero-cost tiers (**Vercel Hobby**, **Ren
 
 | Variable | Value in Render | Notes |
 | :--- | :--- | :--- |
-| `APP_NAME` | `CLOUDWISE API` | Service identifier returned by `GET /health`. |
+| `APP_NAME` | `KLING API` | Service identifier returned by `GET /health`. |
 | `APP_ENV` | `production` | Sets production runtime mode. |
 | `LOG_LEVEL` | `INFO` | Structured JSON stdout logging. |
 | `STUDENT_ROLL_NUMBER` | `<YOUR_ACTUAL_ROLL_NUMBER>` | **Required before submission** — returned verbatim by `GET /health`. Never leave empty in production. |
@@ -35,7 +35,7 @@ CLOUDWISE is engineered exclusively for zero-cost tiers (**Vercel Hobby**, **Ren
 
 ---
 
-### B. Vercel Hobby — Frontend ONLY (`Root Directory: frontend`)
+## 2. Vercel Hobby — Frontend ONLY (`Root Directory: frontend`)
 
 | Variable | Value in Vercel | Notes |
 | :--- | :--- | :--- |
@@ -44,7 +44,7 @@ CLOUDWISE is engineered exclusively for zero-cost tiers (**Vercel Hobby**, **Ren
 
 ---
 
-## 2. Scenario Ownership & Cold-Start Behavior
+## 3. Scenario Ownership & Cold-Start Behavior
 
 - **Creator Edit Tokens**: `POST /api/scenarios` generates a 256-bit `cwt_*` edit token, stores **only its SHA-256 hex digest** in `scenarios.edit_token_hash`, and returns the raw token once to the creator browser (`localStorage`). `PATCH` and `DELETE` require `X-Scenario-Edit-Token`; public share URLs (`/scenarios?share=<slug>` and `/scenarios?compare=<slug>`) are strictly read-only.
 - **Cold-Start Handling**: Render Free and Neon Free suspend idle compute. The frontend uses a 35-second timeout, surfaces a `"Waking cloud engine from cold standby..."` telemetry status after 2.5s, and recycles backend SQLAlchemy connections every 300s (`pool_recycle=300`, `pool_pre_ping=True`).

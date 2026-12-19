@@ -8,7 +8,7 @@ export const Input = React.forwardRef<
   <input
     ref={ref}
     className={cn(
-      "flex h-9 w-full rounded-[4px] border border-[var(--cw-border-strong)] bg-[var(--cw-paper)] px-3 py-1.5 text-sm text-[var(--cw-ink-primary)] placeholder:text-[var(--cw-ink-tertiary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cw-forest)] disabled:cursor-not-allowed disabled:opacity-50",
+      "flex h-10 w-full rounded-[10px] border border-[#27272A] bg-[#19191D] px-3.5 py-2 text-sm text-[#F5F5F5] placeholder:text-[#65656E] transition-colors focus-visible:border-[#E56B35] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E56B35]/30 disabled:cursor-not-allowed disabled:opacity-50",
       className
     )}
     {...props}
@@ -34,25 +34,25 @@ export function ToggleCheck({
       aria-checked={checked}
       onClick={() => onChange(!checked)}
       className={cn(
-        "flex w-full items-start justify-between gap-3 rounded-[4px] border px-3.5 py-2.5 text-left transition-colors cursor-pointer",
+        "flex w-full items-start justify-between gap-3 rounded-[12px] border px-4 py-3 text-left transition-all cursor-pointer",
         checked
-          ? "border-[var(--cw-forest)] bg-[var(--cw-forest-tint)]"
-          : "border-[var(--cw-border-subtle)] bg-[var(--cw-paper)] hover:bg-[var(--cw-inset)]"
+          ? "border-[#E56B35]/60 bg-[#E56B35]/10 shadow-[inset_0_1px_0_rgba(229,107,53,0.12)]"
+          : "border-[#27272A] bg-[#141418] hover:border-[#3A3A42] hover:bg-[#19191D]"
       )}
     >
       <div className="space-y-0.5">
-        <div className="text-xs font-semibold text-[var(--cw-ink-primary)]">{label}</div>
-        {hint && <div className="text-[11px] leading-snug text-[var(--cw-ink-secondary)]">{hint}</div>}
+        <div className="text-xs font-semibold text-[#F5F5F5]">{label}</div>
+        {hint && <div className="text-[11px] leading-snug text-[#92929A]">{hint}</div>}
       </div>
       <span
         className={cn(
           "mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full border p-0.5 transition-colors",
           checked
-            ? "border-[var(--cw-forest)] bg-[var(--cw-forest)] justify-end"
-            : "border-[var(--cw-border-strong)] bg-[var(--cw-inset)] justify-start"
+            ? "border-[#E56B35] bg-[#E56B35] justify-end"
+            : "border-[#3A3A42] bg-[#090909] justify-start"
         )}
       >
-        <span className="h-3.5 w-3.5 rounded-full bg-[var(--cw-paper)]" />
+        <span className="h-3.5 w-3.5 rounded-full bg-white shadow-xs" />
       </span>
     </button>
   );

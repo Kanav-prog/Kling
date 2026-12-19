@@ -36,7 +36,7 @@ export function useSystemHealth(): SystemTelemetryState {
       const msg =
         err instanceof ApiRequestError
           ? err.message
-          : "Unable to communicate with CLOUDWISE backend.";
+          : "Unable to communicate with KLING backend.";
       setError(msg);
     } finally {
       clearTimeout(coldTimer);

@@ -3,22 +3,30 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center gap-1.5 rounded-[3px] px-2 py-0.5 text-[11px] font-medium tracking-wide border",
+  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium tracking-wide border",
   {
     variants: {
       tone: {
         neutral:
-          "bg-[var(--cw-inset)] text-[var(--cw-ink-secondary)] border-[var(--cw-border-subtle)]",
+          "bg-[#19191D] text-[#C4C4CC] border-[#27272A]",
+        orange:
+          "bg-[var(--kl-orange-soft)] text-[#F28759] border-[var(--kl-orange-border)]",
+        orangeSolid:
+          "bg-[#E56B35] text-white border-[#E56B35]",
+        purple:
+          "bg-[var(--kl-purple-soft)] text-[#C97DF5] border-[var(--kl-purple-border)]",
+        blue:
+          "bg-[var(--kl-blue-soft)] text-[#64B0F5] border-[var(--kl-blue-border)]",
         forest:
-          "bg-[var(--cw-forest-tint)] text-[var(--cw-forest)] border-[var(--cw-forest-border)]",
+          "bg-[var(--kl-orange-soft)] text-[#F28759] border-[var(--kl-orange-border)]",
         forestSolid:
-          "bg-[var(--cw-forest)] text-[var(--cw-ink-on-forest)] border-[var(--cw-forest)]",
+          "bg-[#E56B35] text-white border-[#E56B35]",
         ok:
-          "bg-[var(--cw-status-ok-bg)] text-[var(--cw-status-ok-fg)] border-[var(--cw-status-ok-border)]",
+          "bg-[var(--kl-ok-bg)] text-[var(--kl-ok-fg)] border-[var(--kl-ok-border)]",
         warn:
-          "bg-[var(--cw-status-warn-bg)] text-[var(--cw-status-warn-fg)] border-[var(--cw-status-warn-border)]",
+          "bg-[var(--kl-warn-bg)] text-[var(--kl-warn-fg)] border-[var(--kl-warn-border)]",
         error:
-          "bg-[var(--cw-status-err-bg)] text-[var(--cw-status-err-fg)] border-[var(--cw-status-err-border)]",
+          "bg-[var(--kl-err-bg)] text-[var(--kl-err-fg)] border-[var(--kl-err-border)]",
       },
     },
     defaultVariants: {

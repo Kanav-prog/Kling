@@ -56,7 +56,9 @@ export function ScenariosView() {
 
   const { stagedItems, removeStaged } = useStagedScenarios();
   const [cloudScenarios, setCloudScenarios] = useState<ScenarioSummaryResponse[]>([]);
-  const [cloudDetailsById, setCloudDetailsById] = useState<Record<string, ScenarioDetailResponse>>({});
+  const [cloudDetailsById, setCloudDetailsById] = useState<Record<string, ScenarioDetailResponse>>(
+    {}
+  );
   const [sharedDetail, setSharedDetail] = useState<ScenarioDetailResponse | null>(null);
   const [dbStatusMsg, setDbStatusMsg] = useState<string | null>(null);
   const [isDbConnected, setIsDbConnected] = useState<boolean>(false);
@@ -64,7 +66,6 @@ export function ScenariosView() {
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  // Inline rename state
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState<string>("");
   const [actionNotice, setActionNotice] = useState<{ tone: "ok" | "warn"; text: string } | null>(
@@ -79,7 +80,6 @@ export function ScenariosView() {
       setCloudScenarios(list);
       setIsDbConnected(true);
 
-      // Hydrate top 6 cloud scenarios so side-by-side comparison works out of the box on any browser
       const detailTargets = list.slice(0, 6);
       const details = await Promise.all(
         detailTargets.map((item) => cloudwiseApi.getScenario(item.id).catch(() => null))
@@ -154,7 +154,6 @@ export function ScenariosView() {
       });
   }, [compareSlug]);
 
-  // Build deduplicated comparison entries from PostgreSQL cloud scenarios + local session staging
   const seenCloudIds = new Set<string>();
   const cloudEntries: ComparableEntry[] = [];
 
@@ -277,7 +276,7 @@ export function ScenariosView() {
   const exportComparisonMarkdown = () => {
     if (activeSelection.length === 0) return;
     const lines: string[] = [
-      "# CLOUDWISE — Scenario Comparison Report",
+      "# KLING — Scenario Comparison Report",
       `Generated: ${new Date().toISOString()}`,
       "",
       "| Metric | " + activeSelection.map((s) => s.title).join(" | ") + " |",
@@ -308,7 +307,7 @@ export function ScenariosView() {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = "cloudwise-scenario-comparison.md";
+    anchor.download = "kling-scenario-comparison.md";
     anchor.click();
     URL.revokeObjectURL(url);
   };
@@ -318,7 +317,7 @@ export function ScenariosView() {
       <PageMasthead
         eyebrow="Module 05 · Scenario Studio"
         title="Saved Scenarios, Shareable URLs & Side-by-Side Comparison"
-        description="Persist architecture evaluations in Neon PostgreSQL, update saved scenarios, share deterministic scenario & comparison URLs, and compare cost trade-offs side by side."
+        description="Persist architecture evaluations in Neon PostgreSQL, manage creator-owned scenarios via SHA-256 edit tokens, share read-only scenario & comparison URLs, and compare trade-offs side by side."
         actions={
           <>
             <Button variant="outline" size="md" onClick={() => void loadCloudScenarios()}>
@@ -350,10 +349,10 @@ export function ScenariosView() {
 
       {actionNotice && (
         <div
-          className={`rounded-[6px] border px-4 py-3 text-xs ${
+          className={`rounded-[12px] border px-4 py-3 text-xs ${
             actionNotice.tone === "ok"
-              ? "border-[var(--cw-status-ok-border)] bg-[var(--cw-status-ok-bg)] text-[var(--cw-status-ok-fg)]"
-              : "border-[var(--cw-status-warn-border)] bg-[var(--cw-status-warn-bg)] text-[var(--cw-status-warn-fg)]"
+              ? "border-[var(--kl-ok-border)] bg-[var(--kl-ok-bg)] text-[var(--kl-ok-fg)]"
+              : "border-[var(--kl-warn-border)] bg-[var(--kl-warn-bg)] text-[var(--kl-warn-fg)]"
           }`}
         >
           {actionNotice.text}
@@ -362,10 +361,10 @@ export function ScenariosView() {
 
       {/* Honest PostgreSQL Connectivity Status */}
       <div
-        className={`flex flex-wrap items-center justify-between gap-3 rounded-[6px] border px-4 py-3 text-xs ${
+        className={`flex flex-wrap items-center justify-between gap-3 rounded-[12px] border px-4 py-3 text-xs ${
           isDbConnected
-            ? "border-[var(--cw-status-ok-border)] bg-[var(--cw-status-ok-bg)] text-[var(--cw-status-ok-fg)]"
-            : "border-[var(--cw-status-warn-border)] bg-[var(--cw-status-warn-bg)] text-[var(--cw-status-warn-fg)]"
+            ? "border-[var(--kl-ok-border)] bg-[var(--kl-ok-bg)] text-[var(--kl-ok-fg)]"
+            : "border-[var(--kl-warn-border)] bg-[var(--kl-warn-bg)] text-[var(--kl-warn-fg)]"
         }`}
       >
         <div className="flex items-center gap-2">
@@ -389,24 +388,22 @@ export function ScenariosView() {
       {isDbConnected && cloudScenarios.length > 0 && (
         <Card>
           <CardHeader>
-            <CardEyebrow>Neon PostgreSQL Ledger</CardEyebrow>
-            <CardTitle className="font-editorial text-xl font-normal">
-              Cloud-Persisted Scenarios
-            </CardTitle>
+            <CardEyebrow>Saved Scenario Library</CardEyebrow>
+            <CardTitle>Cloud-Persisted Scenarios (`Neon PostgreSQL`)</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="overflow-x-auto rounded-[4px] border border-[var(--cw-border-subtle)]">
+            <div className="overflow-x-auto rounded-[12px] border border-[#27272A]">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[var(--cw-border-subtle)] bg-[var(--cw-inset)] text-[10px] font-semibold uppercase tracking-wider text-[var(--cw-ink-secondary)]">
-                    <th className="px-3 py-2.5">Scenario Title</th>
-                    <th className="px-3 py-2.5">Share Slug</th>
-                    <th className="px-3 py-2.5">Recommendation</th>
-                    <th className="px-3 py-2.5 text-right">Monthly Cost</th>
-                    <th className="px-3 py-2.5 text-right">Actions</th>
+                  <tr className="border-b border-[#27272A] bg-[#16161B] text-[10px] font-semibold uppercase tracking-wider text-[#92929A]">
+                    <th className="px-3.5 py-3">Scenario Title</th>
+                    <th className="px-3.5 py-3">Share Slug</th>
+                    <th className="px-3.5 py-3">Recommendation</th>
+                    <th className="px-3.5 py-3 text-right">Monthly Cost</th>
+                    <th className="px-3.5 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--cw-border-subtle)] font-tabular">
+                <tbody className="divide-y divide-[#222227] font-tabular">
                   {cloudScenarios.map((sc) => {
                     const slugUrl =
                       typeof window !== "undefined"
@@ -418,14 +415,14 @@ export function ScenariosView() {
                     const isOwner = Boolean(creatorToken);
 
                     return (
-                      <tr key={sc.id}>
-                        <td className="px-3 py-2.5 font-sans font-semibold">
+                      <tr key={sc.id} className="hover:bg-[#19191D]/50">
+                        <td className="px-3.5 py-2.5 font-sans font-semibold text-[#F5F5F5]">
                           {editingId === sc.id && isOwner ? (
                             <div className="flex items-center gap-1.5">
                               <Input
                                 value={editingTitle}
                                 onChange={(e) => setEditingTitle(e.target.value)}
-                                className="h-7 text-xs"
+                                className="h-8 text-xs"
                               />
                               <Button
                                 variant="primary"
@@ -452,7 +449,7 @@ export function ScenariosView() {
                                     setEditingId(sc.id);
                                     setEditingTitle(sc.title);
                                   }}
-                                  className="text-[var(--cw-ink-tertiary)] hover:text-[var(--cw-forest)] cursor-pointer"
+                                  className="text-[#92929A] hover:text-[#E56B35] cursor-pointer"
                                   aria-label={`Rename ${sc.title}`}
                                 >
                                   <Pencil className="h-3 w-3" />
@@ -463,14 +460,14 @@ export function ScenariosView() {
                             </div>
                           )}
                         </td>
-                        <td className="px-3 py-2.5">{sc.share_slug}</td>
-                        <td className="px-3 py-2.5 font-sans">
+                        <td className="px-3.5 py-2.5 text-[#92929A]">{sc.share_slug}</td>
+                        <td className="px-3.5 py-2.5 font-sans text-[#C4C4CC]">
                           {sc.recommended_service_model} · {sc.recommended_deployment_model}
                         </td>
-                        <td className="px-3 py-2.5 text-right font-semibold">
+                        <td className="px-3.5 py-2.5 text-right font-semibold text-[#E56B35]">
                           {formatINR(sc.optimal_monthly_cost_inr)}
                         </td>
-                        <td className="px-3 py-2.5 text-right font-sans">
+                        <td className="px-3.5 py-2.5 text-right font-sans">
                           <div className="inline-flex items-center gap-1.5">
                             <Button
                               variant={isComparing ? "primary" : "outline"}
@@ -545,9 +542,7 @@ export function ScenariosView() {
           <Card>
             <CardHeader>
               <CardEyebrow>Scenario Shelf ({comparableEntries.length})</CardEyebrow>
-              <CardTitle className="font-editorial text-xl font-normal">
-                Select Up to 4 Scenarios for Side-by-Side Comparison
-              </CardTitle>
+              <CardTitle>Select Up to 4 Scenarios for Side-by-Side Comparison</CardTitle>
               <CardDescription>
                 Supports both Neon PostgreSQL cloud scenarios and session-staged scenarios with deterministic share URLs.
               </CardDescription>
@@ -558,35 +553,37 @@ export function ScenariosView() {
                 return (
                   <div
                     key={entry.key}
-                    className={`flex flex-col justify-between rounded-[4px] border p-3.5 text-xs ${
+                    className={`flex flex-col justify-between rounded-[12px] border p-4 text-xs transition-colors ${
                       isSelected
-                        ? "border-[var(--cw-forest)] bg-[var(--cw-forest-tint)]/55"
-                        : "border-[var(--cw-border-subtle)] bg-[var(--cw-canvas)]"
+                        ? "border-[#E56B35]/55 bg-[#E56B35]/10"
+                        : "border-[#27272A] bg-[#141418]"
                     }`}
                   >
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <Badge tone="forest">{entry.origin}</Badge>
+                        <Badge tone={entry.origin === "PostgreSQL Cloud" ? "blue" : "neutral"}>
+                          {entry.origin}
+                        </Badge>
                         <button
                           type="button"
                           onClick={() => void toggleSelection(entry.key, entry.cloudId)}
-                          className="text-[11px] font-semibold text-[var(--cw-forest)] underline cursor-pointer"
+                          className="text-[11px] font-semibold text-[#E56B35] underline cursor-pointer"
                         >
                           {isSelected ? "Selected" : "Compare"}
                         </button>
                       </div>
-                      <h4 className="text-sm font-semibold text-[var(--cw-ink-primary)]">
+                      <h4 className="text-sm font-semibold text-[#F5F5F5]">
                         {entry.title}
                       </h4>
-                      <p className="font-tabular text-[var(--cw-ink-secondary)]">
+                      <p className="font-tabular text-[#92929A]">
                         {entry.estimate.recommendation.recommended_service_model} ·{" "}
-                        <strong>
+                        <strong className="text-[#F5F5F5]">
                           {formatINR(entry.estimate.recommendation.estimated_monthly_cost_inr)}
                         </strong>
                         /mo
                       </p>
                     </div>
-                    <div className="mt-3 flex items-center justify-between border-t border-[var(--cw-border-subtle)] pt-2.5">
+                    <div className="mt-3 flex items-center justify-between border-t border-[#222228] pt-2.5">
                       <div className="flex items-center gap-1.5">
                         <Button
                           variant="outline"
@@ -610,7 +607,7 @@ export function ScenariosView() {
                         <button
                           type="button"
                           onClick={() => removeStaged(entry.key)}
-                          className="text-[var(--cw-status-err-fg)] hover:opacity-80 cursor-pointer"
+                          className="text-red-400 hover:opacity-80 cursor-pointer"
                           aria-label="Remove staged scenario"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -626,15 +623,13 @@ export function ScenariosView() {
           <Card>
             <CardHeader>
               <CardEyebrow>Side-by-Side Matrix</CardEyebrow>
-              <CardTitle className="font-editorial text-xl font-normal">
-                Architectural &amp; Monthly Cost Comparison
-              </CardTitle>
+              <CardTitle>Architectural &amp; Monthly Cost Comparison</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="overflow-x-auto rounded-[4px] border border-[var(--cw-border-subtle)]">
+              <div className="overflow-x-auto rounded-[12px] border border-[#27272A]">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[var(--cw-border-subtle)] bg-[var(--cw-inset)] text-[11px] font-semibold text-[var(--cw-ink-primary)]">
+                    <tr className="border-b border-[#27272A] bg-[#16161B] text-[11px] font-semibold text-[#F5F5F5]">
                       <th className="px-4 py-3">Dimension</th>
                       {activeSelection.map((item) => (
                         <th key={item.key} className="px-4 py-3">
@@ -643,64 +638,64 @@ export function ScenariosView() {
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--cw-border-subtle)] font-tabular">
+                  <tbody className="divide-y divide-[#222227] font-tabular">
                     <tr>
-                      <td className="px-4 py-2.5 font-sans font-medium text-[var(--cw-ink-secondary)]">
+                      <td className="px-4 py-2.5 font-sans font-medium text-[#92929A]">
                         Active Users
                       </td>
                       {activeSelection.map((s) => (
-                        <td key={s.key} className="px-4 py-2.5">
+                        <td key={s.key} className="px-4 py-2.5 text-[#F5F5F5]">
                           {s.estimate.workload.users.toLocaleString("en-IN")}
                         </td>
                       ))}
                     </tr>
                     <tr>
-                      <td className="px-4 py-2.5 font-sans font-medium text-[var(--cw-ink-secondary)]">
+                      <td className="px-4 py-2.5 font-sans font-medium text-[#92929A]">
                         Peak / Avg RPS
                       </td>
                       {activeSelection.map((s) => (
-                        <td key={s.key} className="px-4 py-2.5">
+                        <td key={s.key} className="px-4 py-2.5 text-[#C4C4CC]">
                           {formatNumber(s.estimate.workload_metrics.peak_rps)} /{" "}
                           {formatNumber(s.estimate.workload_metrics.average_rps)} RPS
                         </td>
                       ))}
                     </tr>
                     <tr>
-                      <td className="px-4 py-2.5 font-sans font-medium text-[var(--cw-ink-secondary)]">
+                      <td className="px-4 py-2.5 font-sans font-medium text-[#92929A]">
                         Storage / Egress
                       </td>
                       {activeSelection.map((s) => (
-                        <td key={s.key} className="px-4 py-2.5">
+                        <td key={s.key} className="px-4 py-2.5 text-[#C4C4CC]">
                           {s.estimate.workload.storage_gb} GB / {s.estimate.workload.data_out_gb} GB
                         </td>
                       ))}
                     </tr>
                     <tr>
-                      <td className="px-4 py-2.5 font-sans font-medium text-[var(--cw-ink-secondary)]">
+                      <td className="px-4 py-2.5 font-sans font-medium text-[#92929A]">
                         Recommended Service
                       </td>
                       {activeSelection.map((s) => (
-                        <td key={s.key} className="px-4 py-2.5 font-sans font-semibold text-[var(--cw-forest)]">
+                        <td key={s.key} className="px-4 py-2.5 font-sans font-semibold text-[#E56B35]">
                           {s.estimate.recommendation.recommended_service_model}
                         </td>
                       ))}
                     </tr>
                     <tr>
-                      <td className="px-4 py-2.5 font-sans font-medium text-[var(--cw-ink-secondary)]">
+                      <td className="px-4 py-2.5 font-sans font-medium text-[#92929A]">
                         Deployment Topology
                       </td>
                       {activeSelection.map((s) => (
-                        <td key={s.key} className="px-4 py-2.5 font-sans">
+                        <td key={s.key} className="px-4 py-2.5 font-sans text-[#F5F5F5]">
                           {s.estimate.recommendation.recommended_deployment_model}
                         </td>
                       ))}
                     </tr>
-                    <tr className="bg-[var(--cw-forest-tint)]/50">
-                      <td className="px-4 py-2.5 font-sans font-semibold text-[var(--cw-ink-primary)]">
+                    <tr className="bg-[#E56B35]/10">
+                      <td className="px-4 py-2.5 font-sans font-semibold text-[#F5F5F5]">
                         Optimal Monthly Cost
                       </td>
                       {activeSelection.map((s) => (
-                        <td key={s.key} className="px-4 py-2.5 text-sm font-semibold text-[var(--cw-forest)]">
+                        <td key={s.key} className="px-4 py-2.5 text-sm font-semibold text-[#E56B35]">
                           {formatINR(s.estimate.recommendation.estimated_monthly_cost_inr)}
                         </td>
                       ))}
@@ -708,7 +703,7 @@ export function ScenariosView() {
                     {(["on_demand_iaas", "reserved_iaas", "paas", "saas", "on_premise"] as const).map(
                       (mKey) => (
                         <tr key={mKey}>
-                          <td className="px-4 py-2 font-sans text-[var(--cw-ink-tertiary)]">
+                          <td className="px-4 py-2 font-sans text-[#65656E]">
                             ↳ {mKey.replace(/_/g, " ").toUpperCase()}
                           </td>
                           {activeSelection.map((s) => {
@@ -716,7 +711,7 @@ export function ScenariosView() {
                               (c) => c.model_key === mKey
                             );
                             return (
-                              <td key={s.key} className="px-4 py-2">
+                              <td key={s.key} className="px-4 py-2 text-[#C4C4CC]">
                                 {found ? formatINR(found.total_monthly_cost_inr) : "—"}
                               </td>
                             );

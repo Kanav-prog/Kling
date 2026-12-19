@@ -2,6 +2,16 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ArrowDownRight, Play } from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { ApiRequestError, cloudwiseApi } from "@/lib/api-client";
 import { formatINR, formatNumber } from "@/lib/formatters";
 import { TRAFFIC_PRESETS } from "@/lib/presets";
@@ -56,6 +66,21 @@ export function CloudOptView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const beforeAfterData = result
+    ? [
+        {
+          stage: "Current Baseline",
+          cost: result.current_monthly_cost_inr,
+          color: "#52525B",
+        },
+        {
+          stage: "Optimized Run-Rate",
+          cost: result.optimized_monthly_cost_inr,
+          color: "#E56B35",
+        },
+      ]
+    : [];
+
   return (
     <div className="space-y-8">
       <PageMasthead
@@ -72,15 +97,13 @@ export function CloudOptView() {
 
       <Card>
         <CardHeader>
-          <CardEyebrow>Current Baseline Footprint</CardEyebrow>
-          <CardTitle className="font-editorial text-xl font-normal">
-            Provisioned Fleet, Storage Utilization &amp; Constraints
-          </CardTitle>
+          <CardEyebrow>Current Infrastructure Overview</CardEyebrow>
+          <CardTitle>Provisioned Fleet, Storage Utilization &amp; Constraints</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
             <div className="space-y-1.5 lg:col-span-2">
-              <label className="text-xs font-medium text-[var(--cw-ink-secondary)]">
+              <label className="text-xs font-medium text-[#C4C4CC]">
                 Current Billing Model
               </label>
               <select
@@ -91,7 +114,7 @@ export function CloudOptView() {
                     current_model: e.target.value as CloudOptRequest["current_model"],
                   })
                 }
-                className="flex h-9 w-full rounded-[4px] border border-[var(--cw-border-strong)] bg-[var(--cw-paper)] px-3 text-sm"
+                className="flex h-10 w-full rounded-[10px] border border-[#27272A] bg-[#19191D] px-3 text-sm text-[#F5F5F5] focus:border-[#E56B35] focus:outline-none"
               >
                 <option value="on_demand_iaas">Static On-Demand IaaS</option>
                 <option value="reserved_iaas">Static Reserved IaaS</option>
@@ -102,7 +125,7 @@ export function CloudOptView() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[var(--cw-ink-secondary)]">
+              <label className="text-xs font-medium text-[#C4C4CC]">
                 Current IaaS Tier
               </label>
               <select
@@ -113,7 +136,7 @@ export function CloudOptView() {
                     current_tier: e.target.value as CloudOptRequest["current_tier"],
                   })
                 }
-                className="flex h-9 w-full rounded-[4px] border border-[var(--cw-border-strong)] bg-[var(--cw-paper)] px-3 text-sm"
+                className="flex h-10 w-full rounded-[10px] border border-[#27272A] bg-[#19191D] px-3 text-sm text-[#F5F5F5] focus:border-[#E56B35] focus:outline-none"
               >
                 <option value="iaas_small">IaaS Small (100 RPS)</option>
                 <option value="iaas_medium">IaaS Medium (200 RPS)</option>
@@ -122,7 +145,7 @@ export function CloudOptView() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[var(--cw-ink-secondary)]">
+              <label className="text-xs font-medium text-[#C4C4CC]">
                 Static Instances
               </label>
               <Input
@@ -140,7 +163,7 @@ export function CloudOptView() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[var(--cw-ink-secondary)]">
+              <label className="text-xs font-medium text-[#C4C4CC]">
                 Provisioned GB
               </label>
               <Input
@@ -158,7 +181,7 @@ export function CloudOptView() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[var(--cw-ink-secondary)]">
+              <label className="text-xs font-medium text-[#C4C4CC]">
                 Used Storage GB
               </label>
               <Input
@@ -182,7 +205,7 @@ export function CloudOptView() {
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[var(--cw-ink-secondary)]">
+              <label className="text-xs font-medium text-[#C4C4CC]">
                 Active Users
               </label>
               <Input
@@ -200,7 +223,7 @@ export function CloudOptView() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[var(--cw-ink-secondary)]">
+              <label className="text-xs font-medium text-[#C4C4CC]">
                 Data Out (GB)
               </label>
               <Input
@@ -218,7 +241,7 @@ export function CloudOptView() {
             </div>
 
             <div className="space-y-1.5 lg:col-span-4">
-              <label className="text-xs font-medium text-[var(--cw-ink-secondary)]">
+              <label className="text-xs font-medium text-[#C4C4CC]">
                 Observed 24-Hour Traffic Curve Preset
               </label>
               <div className="flex flex-wrap gap-1.5 pt-0.5">
@@ -234,7 +257,7 @@ export function CloudOptView() {
                       setForm(updated);
                       void executeAudit(updated);
                     }}
-                    className="rounded-[3px] border border-[var(--cw-border-subtle)] bg-[var(--cw-canvas)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--cw-ink-secondary)] hover:border-[var(--cw-forest)] hover:text-[var(--cw-forest)] cursor-pointer"
+                    className="rounded-full border border-[#27272A] bg-[#16161B] px-3 py-1.5 text-[11px] font-medium text-[#C4C4CC] transition-colors hover:border-[#E56B35]/60 hover:text-[#F5F5F5] cursor-pointer"
                   >
                     {preset.label}
                   </button>
@@ -284,6 +307,7 @@ export function CloudOptView() {
               label="Identified Monthly Savings"
               value={formatINR(result.monthly_savings_inr)}
               subtext={`${formatNumber(result.savings_pct)}% cost reduction`}
+              accent="emerald"
             />
             <KpiLedgerTile
               label="Annualized Run-Rate Impact"
@@ -295,43 +319,41 @@ export function CloudOptView() {
           <div className="grid gap-6 lg:grid-cols-12">
             <Card className="lg:col-span-7">
               <CardHeader>
-                <CardEyebrow>Prioritized Engineering Playbook</CardEyebrow>
-                <CardTitle className="font-editorial text-xl font-normal">
-                  Actionable Cost Optimization Findings
-                </CardTitle>
+                <CardEyebrow>Optimization Findings</CardEyebrow>
+                <CardTitle>Actionable Cost Optimization Playbook</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 {result.findings.length === 0 ? (
-                  <p className="text-xs text-[var(--cw-ink-secondary)]">
+                  <p className="text-xs text-[#92929A]">
                     Current infrastructure configuration is already operating at minimum feasible monthly cost for the specified constraints.
                   </p>
                 ) : (
                   result.findings.map((finding) => (
                     <div
                       key={finding.id}
-                      className="rounded-[4px] border border-[var(--cw-border-subtle)] bg-[var(--cw-canvas)] p-4"
+                      className="rounded-[14px] border border-[#27272A] bg-[#141418] p-4"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <div className="flex items-center gap-2">
-                            <Badge tone="forest">{finding.category}</Badge>
+                            <Badge tone="orange">{finding.category}</Badge>
                             <Badge tone={finding.risk_level === "Low" ? "ok" : "warn"}>
                               {finding.risk_level} Risk
                             </Badge>
                           </div>
-                          <h4 className="text-sm font-semibold text-[var(--cw-ink-primary)]">
+                          <h4 className="text-sm font-semibold text-[#F5F5F5]">
                             {finding.title}
                           </h4>
                         </div>
-                        <div className="font-tabular inline-flex items-center gap-1 rounded-[3px] bg-[var(--cw-status-ok-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--cw-status-ok-fg)]">
+                        <div className="font-tabular inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/12 px-3 py-1 text-xs font-semibold text-emerald-400">
                           <ArrowDownRight className="h-3.5 w-3.5" />
                           Save {formatINR(finding.monthly_savings_inr)}/mo
                         </div>
                       </div>
-                      <p className="mt-2 text-xs leading-relaxed text-[var(--cw-ink-secondary)]">
+                      <p className="mt-2 text-xs leading-relaxed text-[#92929A]">
                         {finding.rationale}
                       </p>
-                      <p className="mt-2 border-t border-[var(--cw-border-subtle)] pt-2 text-xs font-medium text-[var(--cw-ink-primary)]">
+                      <p className="mt-2.5 border-t border-[#222228] pt-2.5 text-xs font-medium text-[#C4C4CC]">
                         Action: {finding.action}
                       </p>
                     </div>
@@ -340,51 +362,105 @@ export function CloudOptView() {
               </CardContent>
             </Card>
 
-            <Card className="lg:col-span-5">
-              <CardHeader>
-                <CardEyebrow>Mathematical Commitment Arbitrage</CardEyebrow>
-                <CardTitle className="font-editorial text-xl font-normal">
-                  Optimal Hybrid Reserved + Burst Split
-                </CardTitle>
-                <CardDescription>
-                  Because Reserved IaaS discounts hourly rates by 40%, instance slots active ≥15 hours/day (&gt;60% duty cycle) are strictly cheaper as Reserved baseline.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3 font-tabular text-xs">
-                <div className="rounded-[4px] border border-[var(--cw-border-subtle)] bg-[var(--cw-canvas)] p-3.5 space-y-2">
-                  <div className="flex justify-between">
-                    <span className="font-sans text-[var(--cw-ink-secondary)]">Optimal Tier</span>
-                    <span className="font-semibold">{result.hybrid_commitment_plan.tier_label}</span>
+            <div className="space-y-6 lg:col-span-5">
+              {/* Before-and-After Cost Comparison Visual */}
+              <Card>
+                <CardHeader>
+                  <CardEyebrow>Before &amp; After</CardEyebrow>
+                  <CardTitle>Monthly Spend Trajectory</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-44 w-full font-tabular text-xs">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        data={beforeAfterData}
+                        layout="vertical"
+                        margin={{ top: 4, right: 16, left: 16, bottom: 4 }}
+                      >
+                        <CartesianGrid stroke="#222228" strokeDasharray="3 3" horizontal={false} />
+                        <XAxis
+                          type="number"
+                          tick={{ fill: "#92929A", fontSize: 10 }}
+                          axisLine={false}
+                          tickLine={false}
+                          tickFormatter={(v) => `₹${Math.round(Number(v) / 1000)}k`}
+                        />
+                        <YAxis
+                          type="category"
+                          dataKey="stage"
+                          width={118}
+                          tick={{ fill: "#C4C4CC", fontSize: 11 }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
+                        <Tooltip
+                          cursor={{ fill: "rgba(255,255,255,0.03)" }}
+                          formatter={(val: number) => formatINR(val)}
+                          contentStyle={{
+                            backgroundColor: "#16161B",
+                            borderColor: "#2E2E36",
+                            borderRadius: "10px",
+                            color: "#F5F5F5",
+                            fontSize: "12px",
+                          }}
+                        />
+                        <Bar dataKey="cost" name="Monthly Spend" radius={[0, 6, 6, 0]} maxBarSize={28}>
+                          {beforeAfterData.map((entry) => (
+                            <Cell key={entry.stage} fill={entry.color} />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="font-sans text-[var(--cw-ink-secondary)]">
-                      Reserved Base (720h @ 40% Off)
-                    </span>
-                    <span className="font-semibold">
-                      {result.hybrid_commitment_plan.reserved_base_instances} instance(s) ·{" "}
-                      {formatINR(result.hybrid_commitment_plan.reserved_monthly_cost_inr)}
-                    </span>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardEyebrow>Mathematical Commitment Arbitrage</CardEyebrow>
+                  <CardTitle>Optimal Hybrid Reserved + Burst Split</CardTitle>
+                  <CardDescription>
+                    Instance slots active ≥15 hours/day (&gt;60% duty cycle) are strictly cheaper under the 40% Reserved discount.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3 font-tabular text-xs">
+                  <div className="space-y-2.5 rounded-[12px] border border-[#27272A] bg-[#141418] p-4">
+                    <div className="flex justify-between">
+                      <span className="font-sans text-[#92929A]">Optimal Tier</span>
+                      <span className="font-semibold text-[#F5F5F5]">
+                        {result.hybrid_commitment_plan.tier_label}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="font-sans text-[#92929A]">
+                        Reserved Base (720h @ 40% Off)
+                      </span>
+                      <span className="font-semibold text-[#C97DF5]">
+                        {result.hybrid_commitment_plan.reserved_base_instances} inst ·{" "}
+                        {formatINR(result.hybrid_commitment_plan.reserved_monthly_cost_inr)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="font-sans text-[#92929A]">
+                        Peak On-Demand Burst
+                      </span>
+                      <span className="font-semibold text-[#64B0F5]">
+                        +{result.hybrid_commitment_plan.peak_burst_on_demand_instances} inst ·{" "}
+                        {formatINR(result.hybrid_commitment_plan.burst_on_demand_monthly_cost_inr)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-t border-[#27272A] pt-2.5 text-sm">
+                      <span className="font-sans font-semibold text-[#F5F5F5]">
+                        Combined Hybrid Compute
+                      </span>
+                      <span className="font-semibold text-[#E56B35]">
+                        {formatINR(result.hybrid_commitment_plan.combined_compute_monthly_cost_inr)}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="font-sans text-[var(--cw-ink-secondary)]">
-                      Peak On-Demand Burst
-                    </span>
-                    <span className="font-semibold">
-                      +{result.hybrid_commitment_plan.peak_burst_on_demand_instances} instance(s) ·{" "}
-                      {formatINR(result.hybrid_commitment_plan.burst_on_demand_monthly_cost_inr)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between border-t border-[var(--cw-border-subtle)] pt-2 text-sm">
-                    <span className="font-sans font-semibold text-[var(--cw-ink-primary)]">
-                      Combined Hybrid Compute
-                    </span>
-                    <span className="font-semibold text-[var(--cw-forest)]">
-                      {formatINR(result.hybrid_commitment_plan.combined_compute_monthly_cost_inr)}
-                    </span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            </div>
           </div>
         </div>
       ) : null}

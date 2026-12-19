@@ -59,7 +59,7 @@ async def _fetch_github_manifests(
 ) -> list[ManifestFileInput]:
     headers = {
         "Accept": "application/vnd.github+json",
-        "User-Agent": "CLOUDWISE-RepoLens/0.1",
+        "User-Agent": "KLING-RepoLens/0.1",
     }
     if settings.github_api_token:
         headers["Authorization"] = f"Bearer {settings.github_api_token}"

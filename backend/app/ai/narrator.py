@@ -31,7 +31,7 @@ def build_executive_advisory_summary(
 
     return (
         f"For {workload.users:,} active users ({recommendation.workload_classification.lower()}{constraint_clause}), "
-        f"CLOUDWISE recommends {recommendation.recommended_service_model} deployed via {recommendation.recommended_deployment_model} "
+        f"KLING recommends {recommendation.recommended_service_model} deployed via {recommendation.recommended_deployment_model} "
         f"at ₹{recommendation.estimated_monthly_cost_inr:,.2f}/month{runner_clause}. "
         f"{breakeven.summary}"
     )

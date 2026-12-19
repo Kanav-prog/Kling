@@ -5,7 +5,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        "rounded-[6px] border border-[var(--cw-border-subtle)] bg-[var(--cw-paper)] text-[var(--cw-ink-primary)]",
+        "rounded-[16px] border border-[#27272A] bg-[#111113] text-[#F5F5F5] shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] transition-colors",
         className
       )}
       {...props}
@@ -17,7 +17,7 @@ export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDiv
   return (
     <div
       className={cn(
-        "flex flex-col gap-1.5 border-b border-[var(--cw-border-subtle)] px-5 py-4",
+        "flex flex-col gap-1.5 border-b border-[#27272A]/80 px-5 py-4 sm:px-6",
         className
       )}
       {...props}
@@ -29,7 +29,7 @@ export function CardEyebrow({ className, ...props }: React.HTMLAttributes<HTMLPa
   return (
     <p
       className={cn(
-        "text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--cw-ink-tertiary)]",
+        "text-[11px] font-semibold uppercase tracking-[0.12em] text-[#E56B35]",
         className
       )}
       {...props}
@@ -41,7 +41,7 @@ export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHead
   return (
     <h3
       className={cn(
-        "text-base font-semibold tracking-tight text-[var(--cw-ink-primary)]",
+        "text-base font-semibold tracking-[-0.015em] text-[#F5F5F5] sm:text-lg",
         className
       )}
       {...props}
@@ -52,12 +52,12 @@ export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHead
 export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
   return (
     <p
-      className={cn("text-xs leading-relaxed text-[var(--cw-ink-secondary)]", className)}
+      className={cn("text-xs leading-relaxed text-[#92929A]", className)}
       {...props}
     />
   );
 }
 
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("p-5", className)} {...props} />;
+  return <div className={cn("p-5 sm:p-6", className)} {...props} />;
 }

@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import "@fontsource/dm-serif-display/400.css";
-import "@fontsource/dm-serif-display/400-italic.css";
 import "@fontsource-variable/inter/index.css";
 import "@/styles/globals.css";
-import { AppShell } from "@/components/layout/app-shell";
 
 export const metadata: Metadata = {
-  title: "CLOUDWISE — Cloud Architecture & Financial Intelligence",
+  title: {
+    default: "KLING — Intelligent Cloud Infrastructure & Cost Optimization Platform",
+    template: "%s · KLING",
+  },
   description:
-    "Deterministic cloud architecture recommendation, 720-hour INR cost estimation, 24-hour elasticity simulation, repository topology inspection, and infrastructure optimization.",
+    "Understand infrastructure costs, predict scaling requirements, and discover smarter ways to run your cloud with deterministic modelling, 24-hour elasticity simulation, and cost optimization.",
 };
 
 export default function RootLayout({
@@ -17,10 +17,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body>
-        <AppShell>{children}</AppShell>
-      </body>
+    <html lang="en" className="dark">
+      <body>{children}</body>
     </html>
   );
 }

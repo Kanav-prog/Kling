@@ -4,25 +4,26 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[4px] text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cw-forest)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--cw-canvas)] disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[10px] text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E56B35] focus-visible:ring-offset-2 focus-visible:ring-offset-[#090909] disabled:pointer-events-none disabled:opacity-45 cursor-pointer",
   {
     variants: {
       variant: {
-        primary:
-          "bg-[var(--cw-forest)] text-[var(--cw-ink-on-forest)] hover:bg-[var(--cw-forest-hover)] border border-[var(--cw-forest)]",
+        primary: "kl-btn-orange font-medium",
+        white:
+          "bg-[#F5F5F5] text-[#090909] hover:bg-white border border-white/80 font-semibold shadow-sm",
         secondary:
-          "bg-[var(--cw-inset)] text-[var(--cw-ink-primary)] hover:bg-[var(--cw-inset-hover)] border border-[var(--cw-border-subtle)]",
+          "bg-[#19191D] text-[#F5F5F5] hover:bg-[#232329] border border-[#27272A] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]",
         outline:
-          "bg-[var(--cw-paper)] text-[var(--cw-ink-primary)] hover:bg-[var(--cw-inset)] border border-[var(--cw-border-strong)]",
+          "bg-[#111113] text-[#F5F5F5] hover:bg-[#19191D] hover:border-[#3A3A42] border border-[#27272A]",
         ghost:
-          "bg-transparent text-[var(--cw-ink-secondary)] hover:bg-[var(--cw-inset)] hover:text-[var(--cw-ink-primary)]",
+          "bg-transparent text-[#92929A] hover:bg-[#19191D] hover:text-[#F5F5F5]",
         danger:
-          "bg-[var(--cw-status-err-bg)] text-[var(--cw-status-err-fg)] border border-[var(--cw-status-err-border)] hover:opacity-90",
+          "bg-[var(--kl-err-bg)] text-[var(--kl-err-fg)] border border-[var(--kl-err-border)] hover:bg-red-500/20",
       },
       size: {
-        sm: "h-8 px-3 text-xs",
-        md: "h-9 px-4 text-sm",
-        lg: "h-10 px-5 text-sm",
+        sm: "h-8 px-3 text-xs rounded-[8px]",
+        md: "h-9 px-4 text-xs sm:text-sm",
+        lg: "h-11 px-5 text-sm font-semibold",
       },
     },
     defaultVariants: {

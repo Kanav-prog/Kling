@@ -1,4 +1,4 @@
-# CLOUDWISE — REST API Reference
+# KLING — REST API Reference
 
 Base URL (local): `http://localhost:8000`
 Interactive OpenAPI Specification: `http://localhost:8000/docs`
@@ -27,13 +27,13 @@ Returns service operational status, Problem Statement 2 metadata, student roll n
 ```json
 {
   "status": "ok",
-  "service": "CLOUDWISE API",
+  "service": "KLING API",
   "version": "0.1.0",
   "environment": "development",
   "problem_number": 2,
   "roll_number": null,
   "roll_number_configured": false,
-  "commit_hash": "82bb5cce4acceec2be05721cd3536140de173157",
+  "commit_hash": "3191c86a26e8c8dc49995e2abb4ad7ec5585bd30",
   "commit_hash_resolved": true,
   "database": {
     "configured": false,
@@ -42,7 +42,7 @@ Returns service operational status, Problem Statement 2 metadata, student roll n
     "latency_ms": null,
     "detail": "DATABASE_URL not configured"
   },
-  "timestamp": "2026-12-18T20:00:00Z"
+  "timestamp": "2026-12-19T14:00:00Z"
 }
 ```
 

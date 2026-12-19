@@ -1,17 +1,18 @@
-# CLOUDWISE — Cloud Architecture, Cost Estimation & Optimization Platform
+# KLING — Intelligent Cloud Infrastructure & Cost Optimization Platform
 
-CLOUDWISE is a deterministic cloud architecture, financial cost modelling, 24-hour auto-scaling simulation, repository topology inspection, and infrastructure optimization platform built for **Problem Statement 2**.
+KLING is a deterministic cloud architecture, financial cost modelling, 24-hour auto-scaling simulation, repository topology inspection, and infrastructure optimization platform built for **Problem Statement 2**.
 
-## Product Modules
+## Product Surface & Modules
 
-| Module | Route | Purpose |
+| Surface / Module | Route | Purpose |
 | :--- | :--- | :--- |
-| **Platform Overview** | `/` | Live `GET /health` telemetry, submission readiness, official ABES Cloud rate card ledger, and unit-cost visualizations. |
+| **Marketing Website** | `/` | Public KLING landing page featuring interactive workspace preview, Bento capability cards, workflow architecture, deterministic engine metrics, and direct entry into the platform. |
+| **Workspace Overview** | `/overview` | Analytics command center with infrastructure telemetry (`GET /health`), cost overview, savings opportunities, recent cloud scenarios, official ABES Cloud rate card ledger, and unit-cost visualizations. |
 | **Cloud Architect** | `/architect` | Workload builder (users, 24h diurnal RPS curve, storage, egress, OS control, campus data residency), explainable service/deployment recommendations, 5-model monthly cost comparison, and 36-month break-even analysis. |
 | **Elasticity Lab** | `/elasticity` | 24-hour auto-scaling state-machine simulator enforcing 70% target utilization, minimum 1 instance, 1-hour scale-up delay, and 720 monthly hours. |
 | **RepoLens** | `/repolens` | Zero-execution static repository & manifest analyzer (`package.json`, `requirements.txt`, `Dockerfile`, `docker-compose.yml`) synthesizing deployment topologies and INR cost estimates. |
 | **CloudOpt** | `/cloudopt` | Existing deployment waste audit, storage reclamation, and mathematical Hybrid Reserved-base + On-Demand-burst commitment optimization. |
-| **Scenario Studio** | `/scenarios` | Neon PostgreSQL cloud scenario storage, shareable URLs, side-by-side scenario comparison matrix, and Markdown report export. |
+| **Scenario Studio** | `/scenarios` | Neon PostgreSQL cloud scenario storage, shareable read-only URLs, creator-token mutation ownership, side-by-side scenario comparison matrix, and Markdown report export. |
 
 ---
 
@@ -44,13 +45,14 @@ Cloudwise/
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/
-│   │   ├── app/                    # Next.js 15 App Router routes
-│   │   ├── components/             # Editorial design system primitives & AppShell
-│   │   ├── features/               # Module views (Overview, Architect, Elasticity, RepoLens, CloudOpt, Scenarios)
+│   │   ├── app/                    # Next.js 15 App Router (/ marketing site + (workspace)/* dashboard)
+│   │   ├── components/             # KLING dark SaaS UI primitives, brand mark & AppShell
+│   │   ├── features/               # Marketing landing & 6 module views (Overview, Architect, Elasticity, RepoLens, CloudOpt, Scenarios)
 │   │   ├── hooks/                  # Telemetry & scenario staging hooks
-│   │   ├── lib/                    # Typed API client, INR formatters, portable URL codec
-│   │   ├── styles/                 # Canonical design tokens (#F4F1E9, #263C32, #272B28) & globals
+│   │   ├── lib/                    # Typed API client, INR formatters, portable URL codec, edit-token vault
+│   │   ├── styles/                 # Canonical KLING dark design tokens (#090909, #111113, #E56B35) & globals
 │   │   └── types/                  # TypeScript API contracts
+│   ├── e2e/                        # Real-browser Playwright Chrome E2E verification suite
 │   ├── .env.example
 │   ├── next.config.mjs
 │   ├── package.json
@@ -103,6 +105,9 @@ alembic upgrade head
 cd frontend
 npm run dev
 ```
+
+- Public Marketing Homepage: `http://localhost:3000/`
+- Application Workspace Overview: `http://localhost:3000/overview`
 
 ### 5. Run Automated Verification Suites
 

@@ -1,12 +1,12 @@
-# CLOUDWISE — Architecture & Engineering Design
+# KLING — Architecture & Engineering Design
 
 ## 1. Architectural Pattern: Modular Monolith
 
-CLOUDWISE uses a **clean modular monolith** separating a stateless **FastAPI** analytical backend from a **Next.js App Router** frontend, backed by **Neon PostgreSQL**.
+KLING uses a **clean modular monolith** separating a stateless **FastAPI** analytical backend from a **Next.js App Router** frontend (`/` public marketing site + `(workspace)/*` dark SaaS workspace), backed by **Neon PostgreSQL**.
 
 ```mermaid
 flowchart TD
-    UI["Next.js 15.5.31 App Router Frontend\nEditorial Design System (#F4F1E9 / #263C32 / #272B28)"]
+    UI["Next.js 15.5.31 App Router Frontend\nKLING Dark SaaS Design System (#090909 / #111113 / #E56B35)"]
     API["FastAPI HTTP & Security Boundary\nCORS · Anti-Spoof Rate Limits · Payload Caps · X-Request-ID"]
     SVC["Stateless Application Services\nEstimation · Health · Scenario Studio · RepoLens · CloudOpt"]
     ENG["Six Pure Deterministic Domain Engines (Decimal Math)"]
@@ -33,7 +33,7 @@ flowchart TD
 
 ## 3. Relational Database Schema (PostgreSQL)
 
-Managed via Alembic (`0001_initial_cloudwise_schema` and `0002_scenario_edit_token`):
+Managed via Alembic (`0001_initial_cloudwise_schema` and `0002_scenario_edit_token` — internal migration identifiers preserved for zero-downtime compatibility):
 - `scenarios`: UUID primary key, unique indexed `share_slug`, `edit_token_hash` (SHA-256 digest of creator token), `source_module` check constraint, timestamps.
 - `scenario_workloads`: 1-to-1 child table (`ON DELETE CASCADE`) with `CheckConstraint`s enforcing positive user counts and non-negative storage, egress, and RPS metrics.
 - `scenario_evaluations`: Audit snapshots of deterministic engine outputs (`Numeric(14, 2)` optimal monthly cost + JSON evaluation payload) indexed by `(scenario_id, evaluated_at)`.

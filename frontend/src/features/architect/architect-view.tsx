@@ -88,7 +88,6 @@ export function ArchitectView() {
     }
   }, []);
 
-  // Hydrate from portable share payload if present, then run initial estimation
   useEffect(() => {
     const encoded = searchParams.get("payload");
     if (encoded) {
@@ -182,7 +181,7 @@ export function ArchitectView() {
       <PageMasthead
         eyebrow="Module 01 · Cloud Architect"
         title="Workload Builder & Cost Architecture Advisor"
-        description="Configure active users, 24-hour diurnal RPS demand, storage, data egress, and institutional constraints to evaluate On-Demand IaaS, Reserved IaaS, PaaS, SaaS, and On-Premise economics."
+        description="Configure active users, 24-hour diurnal RPS demand, storage, data egress, and governance constraints to evaluate On-Demand IaaS, Reserved IaaS, PaaS, SaaS, and On-Premise economics."
         actions={
           <>
             <Button variant="outline" size="md" onClick={() => void handleCopyShareUrl()}>
@@ -213,31 +212,29 @@ export function ArchitectView() {
 
       {feedbackBanner && (
         <div
-          className={`rounded-[6px] border px-4 py-3 text-xs ${
+          className={`rounded-[12px] border px-4 py-3 text-xs ${
             feedbackBanner.tone === "ok"
-              ? "border-[var(--cw-status-ok-border)] bg-[var(--cw-status-ok-bg)] text-[var(--cw-status-ok-fg)]"
-              : "border-[var(--cw-status-warn-border)] bg-[var(--cw-status-warn-bg)] text-[var(--cw-status-warn-fg)]"
+              ? "border-[var(--kl-ok-border)] bg-[var(--kl-ok-bg)] text-[var(--kl-ok-fg)]"
+              : "border-[var(--kl-warn-border)] bg-[var(--kl-warn-bg)] text-[var(--kl-warn-fg)]"
           }`}
         >
           {feedbackBanner.text}
         </div>
       )}
 
-      {/* Workload Builder Form */}
+      {/* Workload Builder & 24-Hour Curve */}
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-5">
           <CardHeader>
             <CardEyebrow>1 · Workload Parameters</CardEyebrow>
-            <CardTitle className="font-editorial text-xl font-normal">
-              Capacity, Footprint &amp; Governance
-            </CardTitle>
+            <CardTitle>Capacity, Footprint &amp; Governance</CardTitle>
             <CardDescription>
-              Inputs map directly to `POST /api/estimate` with strict Pydantic validation.
+              Inputs map directly to `POST /api/estimate` with strict Pydantic v2 validation.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[var(--cw-ink-secondary)]">
+              <label className="text-xs font-medium text-[#C4C4CC]">
                 Scenario Label
               </label>
               <Input
@@ -249,7 +246,7 @@ export function ArchitectView() {
 
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[var(--cw-ink-secondary)]">
+                <label className="text-xs font-medium text-[#C4C4CC]">
                   Active Users
                 </label>
                 <Input
@@ -266,7 +263,7 @@ export function ArchitectView() {
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[var(--cw-ink-secondary)]">
+                <label className="text-xs font-medium text-[#C4C4CC]">
                   Storage (GB)
                 </label>
                 <Input
@@ -283,7 +280,7 @@ export function ArchitectView() {
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[var(--cw-ink-secondary)]">
+                <label className="text-xs font-medium text-[#C4C4CC]">
                   Data Out (GB)
                 </label>
                 <Input
@@ -337,10 +334,8 @@ export function ArchitectView() {
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <CardEyebrow>2 · Diurnal Demand Curve (Hours 00:00 – 23:00)</CardEyebrow>
-                <CardTitle className="font-editorial text-xl font-normal">
-                  24-Hour Traffic Profile (Requests / Second)
-                </CardTitle>
+                <CardEyebrow>2 · Diurnal Demand Curve (00:00 – 23:00)</CardEyebrow>
+                <CardTitle>24-Hour Traffic Profile (Requests / Second)</CardTitle>
               </div>
               <div className="flex items-center gap-1.5">
                 <Button variant="secondary" size="sm" onClick={() => scaleEntireCurve(0.75)}>
@@ -364,7 +359,7 @@ export function ArchitectView() {
                     setWorkload(updated);
                     void runEstimation(updated);
                   }}
-                  className="rounded-[3px] border border-[var(--cw-border-subtle)] bg-[var(--cw-canvas)] px-2.5 py-1 text-[11px] font-medium text-[var(--cw-ink-secondary)] hover:border-[var(--cw-forest)] hover:text-[var(--cw-forest)] cursor-pointer"
+                  className="rounded-full border border-[#27272A] bg-[#16161B] px-3 py-1 text-[11px] font-medium text-[#C4C4CC] transition-colors hover:border-[#E56B35]/60 hover:text-[#F5F5F5] cursor-pointer"
                 >
                   {preset.label}
                 </button>
@@ -373,17 +368,22 @@ export function ArchitectView() {
           </CardHeader>
           <CardContent className="space-y-4">
             {/* Visual Interactive 24-Bar Equalizer */}
-            <div className="grid h-36 grid-cols-24 items-end gap-1 rounded-[4px] border border-[var(--cw-border-subtle)] bg-[var(--cw-canvas)] px-2.5 pt-4 pb-2">
+            <div className="kl-dot-grid grid h-40 grid-cols-24 items-end gap-1 rounded-[12px] border border-[#27272A] bg-[#0B0B0E] px-3 pt-4 pb-2">
               {workload.hourly_traffic_rps.map((rps, idx) => {
-                const pct = Math.max(6, Math.round((rps / maxCurveVal) * 100));
+                const pct = Math.max(8, Math.round((rps / maxCurveVal) * 100));
+                const isPeak = pct >= 85;
                 return (
                   <div key={idx} className="flex h-full flex-col items-center justify-end gap-1">
                     <div
-                      className="w-full rounded-t-[2px] bg-[var(--cw-forest)] transition-all"
+                      className={
+                        isPeak
+                          ? "w-full rounded-t-[4px] bg-gradient-to-t from-[#D95B24] to-[#F59263] shadow-[0_0_10px_rgba(229,107,53,0.4)] transition-all"
+                          : "w-full rounded-t-[4px] bg-gradient-to-t from-[#2B2B35] to-[#525263] transition-all"
+                      }
                       style={{ height: `${pct}%` }}
                       title={`${formatHourLabel(idx)}: ${rps} RPS`}
                     />
-                    <span className="font-tabular text-[9px] text-[var(--cw-ink-tertiary)]">
+                    <span className="font-tabular text-[9px] text-[#65656E]">
                       {idx % 3 === 0 ? String(idx).padStart(2, "0") : ""}
                     </span>
                   </div>
@@ -391,14 +391,14 @@ export function ArchitectView() {
               })}
             </div>
 
-            {/* Compact 24-Hour Numeric Grid for Exact Editing */}
+            {/* Compact 24-Hour Numeric Grid */}
             <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8 md:grid-cols-12">
               {workload.hourly_traffic_rps.map((rps, idx) => (
                 <label
                   key={idx}
-                  className="flex flex-col rounded-[3px] border border-[var(--cw-border-subtle)] bg-[var(--cw-paper)] px-1.5 py-1"
+                  className="flex flex-col rounded-[8px] border border-[#27272A] bg-[#16161B] px-2 py-1 focus-within:border-[#E56B35]"
                 >
-                  <span className="font-tabular text-[9px] text-[var(--cw-ink-tertiary)]">
+                  <span className="font-tabular text-[9px] text-[#65656E]">
                     {String(idx).padStart(2, "0")}h
                   </span>
                   <input
@@ -406,7 +406,7 @@ export function ArchitectView() {
                     min={0}
                     value={rps}
                     onChange={(e) => updateHourRps(idx, Number(e.target.value))}
-                    className="font-tabular w-full bg-transparent text-xs font-medium text-[var(--cw-ink-primary)] focus:outline-none"
+                    className="font-tabular w-full bg-transparent text-xs font-medium text-[#F5F5F5] focus:outline-none"
                   />
                 </label>
               ))}
@@ -415,14 +415,13 @@ export function ArchitectView() {
         </Card>
       </div>
 
-      {/* Results Section */}
+      {/* Evaluation Output */}
       {isLoading ? (
         <LoadingState />
       ) : error ? (
         <ErrorState message={error} onRetry={() => void runEstimation(workload)} />
       ) : estimate ? (
         <div className="space-y-8">
-          {/* Headline KPI Strip */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <KpiLedgerTile
               label="Recommended Service Model"
@@ -458,29 +457,27 @@ export function ArchitectView() {
             />
           </div>
 
-          {/* Explainable Decision Trace & Disqualified Options */}
+          {/* Decision Trace & Governance */}
           <div className="grid gap-6 lg:grid-cols-12">
             <Card className="lg:col-span-7">
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardEyebrow>Explainable Decision Engine</CardEyebrow>
-                  <Badge tone="forest">
+                  <Badge tone="purple">
                     <Sparkles className="h-3 w-3" />
                     Deterministic Trace
                   </Badge>
                 </div>
-                <CardTitle className="font-editorial text-xl font-normal">
-                  Architectural Rationale &amp; Executive Advisory
-                </CardTitle>
+                <CardTitle>Architectural Rationale &amp; Executive Advisory</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <p className="rounded-[4px] border-l-2 border-[var(--cw-forest)] bg-[var(--cw-canvas)] px-4 py-3 text-xs leading-relaxed text-[var(--cw-ink-primary)]">
+                <p className="rounded-[12px] border-l-2 border-[#E56B35] bg-[#16161B] px-4 py-3 text-xs leading-relaxed text-[#F5F5F5]">
                   {estimate.advisory_summary}
                 </p>
-                <ol className="space-y-2 text-xs text-[var(--cw-ink-secondary)]">
+                <ol className="space-y-2.5 text-xs text-[#C4C4CC]">
                   {estimate.recommendation.decision_trace.map((step, i) => (
-                    <li key={i} className="flex items-start gap-2.5">
-                      <span className="font-tabular mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[2px] bg-[var(--cw-forest)] text-[10px] font-semibold text-[var(--cw-ink-on-forest)]">
+                    <li key={i} className="flex items-start gap-3">
+                      <span className="font-tabular mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] border border-[#E56B35]/40 bg-[#E56B35]/15 text-[10px] font-semibold text-[#F28759]">
                         {i + 1}
                       </span>
                       <span className="leading-relaxed">{step}</span>
@@ -493,13 +490,11 @@ export function ArchitectView() {
             <Card className="lg:col-span-5">
               <CardHeader>
                 <CardEyebrow>Constraint Governance</CardEyebrow>
-                <CardTitle className="font-editorial text-xl font-normal">
-                  Disqualified Models &amp; Policy Checks
-                </CardTitle>
+                <CardTitle>Disqualified Models &amp; Policy Checks</CardTitle>
               </CardHeader>
               <CardContent>
                 {estimate.recommendation.disqualified_options.length === 0 ? (
-                  <div className="rounded-[4px] border border-[var(--cw-status-ok-border)] bg-[var(--cw-status-ok-bg)] p-4 text-xs text-[var(--cw-status-ok-fg)]">
+                  <div className="rounded-[12px] border border-[var(--kl-ok-border)] bg-[var(--kl-ok-bg)] p-4 text-xs leading-relaxed text-[var(--kl-ok-fg)]">
                     All five service models and public/private deployment topologies are eligible under current OS and data-residency settings. Selection is driven purely by minimum 720-hour TCO and SLA sufficiency.
                   </div>
                 ) : (
@@ -507,16 +502,16 @@ export function ArchitectView() {
                     {estimate.recommendation.disqualified_options.map((dq, idx) => (
                       <div
                         key={idx}
-                        className="rounded-[4px] border border-[var(--cw-status-warn-border)] bg-[var(--cw-status-warn-bg)] p-3 text-xs"
+                        className="rounded-[12px] border border-[var(--kl-warn-border)] bg-[var(--kl-warn-bg)] p-3.5 text-xs"
                       >
-                        <div className="flex items-center justify-between font-semibold text-[var(--cw-status-warn-fg)]">
+                        <div className="flex items-center justify-between font-semibold text-[var(--kl-warn-fg)]">
                           <span className="inline-flex items-center gap-1.5">
                             <ShieldAlert className="h-3.5 w-3.5" />
                             {dq.option}
                           </span>
                           <span className="text-[10px] uppercase">{dq.category.replace("_", " ")}</span>
                         </div>
-                        <p className="mt-1 leading-relaxed text-[var(--cw-ink-primary)]">
+                        <p className="mt-1.5 leading-relaxed text-[#F5F5F5]/90">
                           {dq.reason}
                         </p>
                       </div>
@@ -527,16 +522,14 @@ export function ArchitectView() {
             </Card>
           </div>
 
-          {/* 5-Model Monthly Cost Comparison Chart & Complete Ledger */}
+          {/* 5-Model Cost Comparison Chart & Table */}
           <div className="grid gap-6 lg:grid-cols-12">
             <Card className="lg:col-span-5">
               <CardHeader>
                 <CardEyebrow>Monthly Cost Comparison</CardEyebrow>
-                <CardTitle className="font-editorial text-xl font-normal">
-                  720-Hour Total Monthly Cost (INR)
-                </CardTitle>
+                <CardTitle>720-Hour Total Monthly Cost (INR)</CardTitle>
                 <CardDescription>
-                  Recommended model highlighted in forest green; constraint-ineligible options shown in muted slate.
+                  Recommended model highlighted in primary orange; restricted models dimmed.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -547,36 +540,42 @@ export function ArchitectView() {
                       layout="vertical"
                       margin={{ top: 4, right: 20, left: 16, bottom: 4 }}
                     >
-                      <CartesianGrid stroke="#D8D3C6" strokeDasharray="3 3" horizontal={false} />
+                      <CartesianGrid stroke="#222228" strokeDasharray="3 3" horizontal={false} />
                       <XAxis
                         type="number"
-                        tick={{ fill: "#4E5550", fontSize: 10 }}
+                        tick={{ fill: "#92929A", fontSize: 10 }}
+                        axisLine={{ stroke: "#27272A" }}
+                        tickLine={false}
                         tickFormatter={(v) => `₹${Number(v).toLocaleString("en-IN")}`}
                       />
                       <YAxis
                         type="category"
                         dataKey="model_label"
-                        width={130}
-                        tick={{ fill: "#272B28", fontSize: 11 }}
+                        width={132}
+                        tick={{ fill: "#C4C4CC", fontSize: 11 }}
+                        axisLine={false}
+                        tickLine={false}
                       />
                       <Tooltip
+                        cursor={{ fill: "rgba(255,255,255,0.03)" }}
                         formatter={(val: number) => formatINR(val)}
                         contentStyle={{
-                          backgroundColor: "#FAF8F3",
-                          borderColor: "#BBB4A3",
-                          borderRadius: "4px",
+                          backgroundColor: "#16161B",
+                          borderColor: "#2E2E36",
+                          borderRadius: "10px",
+                          color: "#F5F5F5",
                           fontSize: "12px",
                         }}
                       />
-                      <Bar dataKey="total_monthly_cost_inr" name="Monthly Cost" radius={[0, 3, 3, 0]}>
+                      <Bar dataKey="total_monthly_cost_inr" name="Monthly Cost" radius={[0, 6, 6, 0]}>
                         {estimate.cost_comparison.map((entry) => {
                           const isRec =
                             entry.model_key === estimate.recommendation.recommended_service_key;
                           const color = isRec
-                            ? "#263C32"
+                            ? "#E56B35"
                             : entry.eligible_for_constraints
-                            ? "#8B693D"
-                            : "#ACA79B";
+                            ? "#1679D4"
+                            : "#3F3F46";
                           return <Cell key={entry.model_key} fill={color} />;
                         })}
                       </Bar>
@@ -589,58 +588,56 @@ export function ArchitectView() {
             <Card className="lg:col-span-7">
               <CardHeader>
                 <CardEyebrow>Itemized Financial Schedule</CardEyebrow>
-                <CardTitle className="font-editorial text-xl font-normal">
-                  Complete 5-Model Cost Breakdown
-                </CardTitle>
+                <CardTitle>Complete 5-Model Cost Breakdown</CardTitle>
                 <CardDescription>
-                  Exact Decimal breakdown across Compute/Subscription, Persistent Storage (₹2/GB), and Data Egress (₹5/GB).
+                  Exact Decimal breakdown across Compute/Base, Persistent Storage (₹2/GB), and Data Egress (₹5/GB).
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="overflow-x-auto rounded-[4px] border border-[var(--cw-border-subtle)]">
+                <div className="overflow-x-auto rounded-[12px] border border-[#27272A]">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[var(--cw-border-subtle)] bg-[var(--cw-inset)] text-[10px] font-semibold uppercase tracking-wider text-[var(--cw-ink-secondary)]">
-                        <th className="px-3 py-2.5">Model &amp; Tier</th>
-                        <th className="px-3 py-2.5 text-right">Compute / Base</th>
-                        <th className="px-3 py-2.5 text-right">Storage</th>
-                        <th className="px-3 py-2.5 text-right">Egress</th>
-                        <th className="px-3 py-2.5 text-right">Monthly Total</th>
-                        <th className="px-3 py-2.5 text-center">Status</th>
+                      <tr className="border-b border-[#27272A] bg-[#16161B] text-[10px] font-semibold uppercase tracking-wider text-[#92929A]">
+                        <th className="px-3.5 py-3">Model &amp; Tier</th>
+                        <th className="px-3.5 py-3 text-right">Compute / Base</th>
+                        <th className="px-3.5 py-3 text-right">Storage</th>
+                        <th className="px-3.5 py-3 text-right">Egress</th>
+                        <th className="px-3.5 py-3 text-right">Monthly Total</th>
+                        <th className="px-3.5 py-3 text-center">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[var(--cw-border-subtle)] font-tabular">
+                    <tbody className="divide-y divide-[#222227] font-tabular">
                       {estimate.cost_comparison.map((row) => {
                         const isRec =
                           row.model_key === estimate.recommendation.recommended_service_key;
                         return (
                           <tr
                             key={row.model_key}
-                            className={isRec ? "bg-[var(--cw-forest-tint)]/65" : ""}
+                            className={isRec ? "bg-[#E56B35]/10" : "hover:bg-[#19191D]/60"}
                           >
-                            <td className="px-3 py-2.5 font-sans">
-                              <div className="font-semibold text-[var(--cw-ink-primary)]">
+                            <td className="px-3.5 py-2.5 font-sans">
+                              <div className="font-semibold text-[#F5F5F5]">
                                 {row.model_label}
                               </div>
-                              <div className="text-[11px] text-[var(--cw-ink-tertiary)]">
+                              <div className="text-[11px] text-[#92929A]">
                                 {row.selected_tier}
                               </div>
                             </td>
-                            <td className="px-3 py-2.5 text-right">
+                            <td className="px-3.5 py-2.5 text-right text-[#C4C4CC]">
                               {formatINR(row.compute_cost_inr)}
                             </td>
-                            <td className="px-3 py-2.5 text-right">
+                            <td className="px-3.5 py-2.5 text-right text-[#C4C4CC]">
                               {formatINR(row.storage_cost_inr)}
                             </td>
-                            <td className="px-3 py-2.5 text-right">
+                            <td className="px-3.5 py-2.5 text-right text-[#C4C4CC]">
                               {formatINR(row.data_transfer_cost_inr)}
                             </td>
-                            <td className="px-3 py-2.5 text-right font-semibold text-[var(--cw-ink-primary)]">
+                            <td className="px-3.5 py-2.5 text-right font-semibold text-[#F5F5F5]">
                               {formatINR(row.total_monthly_cost_inr)}
                             </td>
-                            <td className="px-3 py-2.5 text-center font-sans">
+                            <td className="px-3.5 py-2.5 text-center font-sans">
                               {isRec ? (
-                                <Badge tone="forestSolid">Recommended</Badge>
+                                <Badge tone="orangeSolid">Recommended</Badge>
                               ) : row.eligible_for_constraints ? (
                                 <Badge tone="ok">Eligible</Badge>
                               ) : (
@@ -663,16 +660,14 @@ export function ArchitectView() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <CardEyebrow>36-Month Lifecycle Capital Analysis</CardEyebrow>
-                  <CardTitle className="font-editorial text-xl font-normal">
-                    Cumulative CapEx vs. Cloud OpEx Break-Even Trajectory
-                  </CardTitle>
+                  <CardTitle>Cumulative CapEx vs. Cloud OpEx Break-Even Trajectory</CardTitle>
                   <CardDescription>{estimate.breakeven.summary}</CardDescription>
                 </div>
                 <div className="flex flex-wrap gap-2 font-tabular text-xs">
                   <Badge tone="neutral">
                     Upfront CapEx: {formatINR(estimate.breakeven.on_premise_initial_capex_inr, 0)}
                   </Badge>
-                  <Badge tone="forest">
+                  <Badge tone="orange">
                     {estimate.breakeven.breakeven_month_vs_on_demand_iaas !== null
                       ? `Crossover vs On-Demand: Month ${estimate.breakeven.breakeven_month_vs_on_demand_iaas}`
                       : "No On-Prem Crossover within 36m"}
@@ -687,40 +682,45 @@ export function ArchitectView() {
                     data={estimate.breakeven.trajectory}
                     margin={{ top: 8, right: 20, left: 12, bottom: 4 }}
                   >
-                    <CartesianGrid stroke="#D8D3C6" strokeDasharray="3 3" />
+                    <CartesianGrid stroke="#222228" strokeDasharray="3 3" />
                     <XAxis
                       dataKey="month"
-                      tick={{ fill: "#4E5550", fontSize: 11 }}
+                      tick={{ fill: "#92929A", fontSize: 11 }}
+                      axisLine={{ stroke: "#27272A" }}
+                      tickLine={false}
                       tickFormatter={(m) => `M${m}`}
                     />
                     <YAxis
-                      tick={{ fill: "#4E5550", fontSize: 11 }}
+                      tick={{ fill: "#92929A", fontSize: 11 }}
+                      axisLine={false}
+                      tickLine={false}
                       tickFormatter={(v) => `₹${Math.round(Number(v) / 1000)}k`}
                     />
                     <Tooltip
                       formatter={(val: number) => formatINR(val, 0)}
                       labelFormatter={(m) => `Month ${m}`}
                       contentStyle={{
-                        backgroundColor: "#FAF8F3",
-                        borderColor: "#BBB4A3",
-                        borderRadius: "4px",
+                        backgroundColor: "#16161B",
+                        borderColor: "#2E2E36",
+                        borderRadius: "10px",
+                        color: "#F5F5F5",
                         fontSize: "12px",
                       }}
                     />
-                    <Legend wrapperStyle={{ fontSize: "11px" }} />
+                    <Legend wrapperStyle={{ fontSize: "11px", color: "#C4C4CC" }} />
                     <Line
                       type="monotone"
                       dataKey="on_premise_cumulative_inr"
                       name="On-Premise Cumulative"
-                      stroke="#994933"
-                      strokeWidth={2.2}
+                      stroke="#E56B35"
+                      strokeWidth={2.4}
                       dot={false}
                     />
                     <Line
                       type="monotone"
                       dataKey="on_demand_iaas_cumulative_inr"
                       name="On-Demand IaaS"
-                      stroke="#263C32"
+                      stroke="#1679D4"
                       strokeWidth={2.2}
                       dot={false}
                     />
@@ -728,15 +728,15 @@ export function ArchitectView() {
                       type="monotone"
                       dataKey="reserved_iaas_cumulative_inr"
                       name="Reserved IaaS"
-                      stroke="#8B693D"
-                      strokeWidth={2}
+                      stroke="#A52BE2"
+                      strokeWidth={2.2}
                       dot={false}
                     />
                     <Line
                       type="monotone"
                       dataKey="paas_cumulative_inr"
                       name="Managed PaaS"
-                      stroke="#4E6D5E"
+                      stroke="#22C55E"
                       strokeDasharray="5 4"
                       strokeWidth={2}
                       dot={false}

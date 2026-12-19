@@ -1,5 +1,5 @@
-import { OverviewView } from "@/features/overview/overview-view";
+import { MarketingLanding } from "@/features/marketing/marketing-landing";
 
 export default function HomePage() {
-  return <OverviewView />;
+  return <MarketingLanding />;
 }

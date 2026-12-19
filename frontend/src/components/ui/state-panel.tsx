@@ -6,7 +6,7 @@ export function Skeleton({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "animate-pulse rounded-[4px] bg-[var(--cw-inset)]",
+        "animate-pulse rounded-[12px] border border-[#27272A]/60 bg-[#16161A]",
         className
       )}
     />
@@ -15,16 +15,18 @@ export function Skeleton({ className }: { className?: string }) {
 
 export function LoadingState({
   title = "Computing deterministic evaluation",
-  detail = "Querying CLOUDWISE analytical engines...",
+  detail = "Querying KLING analytical engines...",
 }: {
   title?: string;
   detail?: string;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-[6px] border border-[var(--cw-border-subtle)] bg-[var(--cw-paper)] px-6 py-12 text-center">
-      <Loader2 className="h-5 w-5 animate-spin text-[var(--cw-forest)]" />
-      <p className="mt-3 text-sm font-medium text-[var(--cw-ink-primary)]">{title}</p>
-      <p className="mt-1 text-xs text-[var(--cw-ink-tertiary)]">{detail}</p>
+    <div className="flex flex-col items-center justify-center rounded-[16px] border border-[#27272A] bg-[#111113] px-6 py-14 text-center">
+      <div className="flex h-10 w-10 items-center justify-center rounded-[10px] border border-[#E56B35]/30 bg-[#E56B35]/10">
+        <Loader2 className="h-5 w-5 animate-spin text-[#E56B35]" />
+      </div>
+      <p className="mt-3.5 text-sm font-semibold text-[#F5F5F5]">{title}</p>
+      <p className="mt-1 text-xs text-[#92929A]">{detail}</p>
     </div>
   );
 }
@@ -39,15 +41,17 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <div className="rounded-[6px] border border-[var(--cw-status-err-border)] bg-[var(--cw-status-err-bg)] p-5">
-      <div className="flex items-start gap-3">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--cw-status-err-fg)]" />
+    <div className="rounded-[16px] border border-[var(--kl-err-border)] bg-[var(--kl-err-bg)] p-5">
+      <div className="flex items-start gap-3.5">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-[var(--kl-err-border)] bg-red-500/15">
+          <AlertTriangle className="h-4 w-4 text-[var(--kl-err-fg)]" />
+        </div>
         <div className="flex-1 space-y-1.5">
-          <h4 className="text-sm font-semibold text-[var(--cw-status-err-fg)]">{title}</h4>
-          <p className="text-xs leading-relaxed text-[var(--cw-ink-primary)]">{message}</p>
+          <h4 className="text-sm font-semibold text-[var(--kl-err-fg)]">{title}</h4>
+          <p className="text-xs leading-relaxed text-[#F5F5F5]/90">{message}</p>
           {onRetry && (
             <div className="pt-2">
-              <Button variant="outline" size="sm" onClick={onRetry}>
+              <Button variant="secondary" size="sm" onClick={onRetry}>
                 Retry Connection
               </Button>
             </div>
@@ -70,15 +74,17 @@ export function EmptyState({
   onAction?: () => void;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-[6px] border border-dashed border-[var(--cw-border-strong)] bg-[var(--cw-paper)] px-6 py-10 text-center">
-      <Inbox className="h-5 w-5 text-[var(--cw-ink-tertiary)]" />
-      <h4 className="mt-2.5 text-sm font-semibold text-[var(--cw-ink-primary)]">{title}</h4>
-      <p className="mt-1 max-w-md text-xs leading-relaxed text-[var(--cw-ink-secondary)]">
+    <div className="flex flex-col items-center justify-center rounded-[16px] border border-dashed border-[#32323A] bg-[#111113]/80 px-6 py-12 text-center">
+      <div className="flex h-10 w-10 items-center justify-center rounded-[10px] border border-[#27272A] bg-[#19191D]">
+        <Inbox className="h-5 w-5 text-[#92929A]" />
+      </div>
+      <h4 className="mt-3 text-sm font-semibold text-[#F5F5F5]">{title}</h4>
+      <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#92929A]">
         {description}
       </p>
       {actionLabel && onAction && (
         <div className="mt-4">
-          <Button variant="secondary" size="sm" onClick={onAction}>
+          <Button variant="primary" size="sm" onClick={onAction}>
             {actionLabel}
           </Button>
         </div>

@@ -81,7 +81,7 @@ export function ElasticityView() {
       <PageMasthead
         eyebrow="Module 02 · Elasticity Lab"
         title="24-Hour Auto-Scaling & Scale-Up Delay Simulator"
-        description="Simulate hourly cluster scaling under Problem Statement 2 official rules (70% target utilization, minimum 1 instance, 1-hour scale-up delay, 720 monthly hours) to inspect cold-start lag, headroom absorption, and SLA capacity breaches."
+        description="Simulate hourly cluster scaling under official parameters (70% target utilization, minimum 1 instance, 1-hour scale-up delay, 720 monthly hours) to inspect cold-start lag, Fixed vs. Elastic waste, and SLA breaches."
         actions={
           <>
             <Button variant="outline" size="md" onClick={resetOfficialDefaults}>
@@ -104,14 +104,12 @@ export function ElasticityView() {
       <Card>
         <CardHeader>
           <CardEyebrow>Auto-Scaler Control Plane</CardEyebrow>
-          <CardTitle className="font-editorial text-xl font-normal">
-            Compute Tier, Policy Thresholds &amp; Traffic Profile
-          </CardTitle>
+          <CardTitle>Compute Tier, Policy Thresholds &amp; Traffic Profile</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[var(--cw-ink-secondary)]">
+              <label className="text-xs font-medium text-[#C4C4CC]">
                 Compute Instance Tier
               </label>
               <select
@@ -124,7 +122,7 @@ export function ElasticityView() {
                   setParams(updated);
                   void executeSimulation(updated);
                 }}
-                className="flex h-9 w-full rounded-[4px] border border-[var(--cw-border-strong)] bg-[var(--cw-paper)] px-3 text-sm text-[var(--cw-ink-primary)]"
+                className="flex h-10 w-full rounded-[10px] border border-[#27272A] bg-[#19191D] px-3 text-sm text-[#F5F5F5] focus:border-[#E56B35] focus:outline-none"
               >
                 <option value="paas">Managed PaaS (₹6/hr · 150 RPS)</option>
                 <option value="iaas_small">IaaS Small (₹4/hr · 100 RPS)</option>
@@ -134,7 +132,7 @@ export function ElasticityView() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[var(--cw-ink-secondary)]">
+              <label className="text-xs font-medium text-[#C4C4CC]">
                 Target Utilization (%)
               </label>
               <Input
@@ -154,7 +152,7 @@ export function ElasticityView() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[var(--cw-ink-secondary)]">
+              <label className="text-xs font-medium text-[#C4C4CC]">
                 Minimum Instances
               </label>
               <Input
@@ -173,7 +171,7 @@ export function ElasticityView() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[var(--cw-ink-secondary)]">
+              <label className="text-xs font-medium text-[#C4C4CC]">
                 Scale-Up Delay (Hours)
               </label>
               <Input
@@ -193,7 +191,7 @@ export function ElasticityView() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="text-xs font-medium text-[var(--cw-ink-tertiary)]">
+            <span className="text-xs font-medium text-[#92929A]">
               Load Traffic Profile:
             </span>
             {TRAFFIC_PRESETS.map((preset) => (
@@ -208,7 +206,7 @@ export function ElasticityView() {
                   setParams(updated);
                   void executeSimulation(updated);
                 }}
-                className="rounded-[3px] border border-[var(--cw-border-subtle)] bg-[var(--cw-canvas)] px-2.5 py-1 text-[11px] font-medium text-[var(--cw-ink-secondary)] hover:border-[var(--cw-forest)] hover:text-[var(--cw-forest)] cursor-pointer"
+                className="rounded-full border border-[#27272A] bg-[#16161B] px-3 py-1 text-[11px] font-medium text-[#C4C4CC] transition-colors hover:border-[#E56B35]/60 hover:text-[#F5F5F5] cursor-pointer"
               >
                 {preset.label}
               </button>
@@ -240,6 +238,7 @@ export function ElasticityView() {
               )}% vs static ${result.fixed_peak_instances}-inst (${formatINR(
                 result.fixed_monthly_compute_cost_inr
               )}/mo)`}
+              accent="emerald"
             />
             <KpiLedgerTile
               label="Over-Provisioning Waste"
@@ -265,11 +264,9 @@ export function ElasticityView() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <CardEyebrow>Provisioning Strategy Comparison</CardEyebrow>
-                  <CardTitle className="font-editorial text-xl font-normal">
-                    Fixed Peak Fleet vs. Elastic Auto-Scaling (720 Hours / Month)
-                  </CardTitle>
+                  <CardTitle>Fixed Peak Fleet vs. Elastic Auto-Scaling (720 Hours / Month)</CardTitle>
                 </div>
-                <Badge tone="forest">
+                <Badge tone="purple">
                   {result.scale_events_count} Scale Transitions / Day · Mean Util{" "}
                   {formatNumber(result.average_utilization_pct)}%
                 </Badge>
@@ -277,49 +274,49 @@ export function ElasticityView() {
             </CardHeader>
             <CardContent>
               <div className="grid gap-4 sm:grid-cols-3 font-tabular text-xs">
-                <div className="rounded-[4px] border border-[var(--cw-border-subtle)] bg-[var(--cw-canvas)] p-4">
-                  <div className="font-sans text-[11px] font-semibold uppercase tracking-wider text-[var(--cw-ink-tertiary)]">
+                <div className="rounded-[12px] border border-[#27272A] bg-[#141418] p-4">
+                  <div className="font-sans text-[11px] font-semibold uppercase tracking-wider text-[#92929A]">
                     Static Fixed On-Demand ({result.fixed_peak_instances} × {result.model_label})
                   </div>
-                  <div className="mt-1.5 text-xl font-semibold text-[var(--cw-ink-primary)]">
+                  <div className="mt-1.5 text-xl font-semibold text-[#F5F5F5]">
                     {formatINR(result.fixed_monthly_compute_cost_inr)}
-                    <span className="text-xs font-normal text-[var(--cw-ink-tertiary)]"> / mo</span>
+                    <span className="text-xs font-normal text-[#65656E]"> / mo</span>
                   </div>
-                  <div className="mt-1 font-sans text-[var(--cw-ink-secondary)]">
+                  <div className="mt-1 font-sans text-[#92929A]">
                     {result.fixed_monthly_instance_hours_720h.toLocaleString("en-IN")} inst-hrs · Idle waste:{" "}
-                    <span className="font-tabular font-medium text-[var(--cw-status-warn-fg)]">
+                    <span className="font-tabular font-medium text-amber-400">
                       {formatINR(result.fixed_overprovisioning_waste_inr)}
                     </span>
                   </div>
                 </div>
 
-                <div className="rounded-[4px] border border-[var(--cw-forest)] bg-[var(--cw-forest-tint)]/60 p-4">
-                  <div className="font-sans text-[11px] font-semibold uppercase tracking-wider text-[var(--cw-forest)]">
+                <div className="rounded-[12px] border border-[#E56B35]/50 bg-[#E56B35]/10 p-4">
+                  <div className="font-sans text-[11px] font-semibold uppercase tracking-wider text-[#F28759]">
                     Elastic Auto-Scaled ({result.target_utilization_pct}% Target · {result.scale_up_delay_hours}h Lag)
                   </div>
-                  <div className="mt-1.5 text-xl font-semibold text-[var(--cw-forest)]">
+                  <div className="mt-1.5 text-xl font-semibold text-[#F5F5F5]">
                     {formatINR(result.monthly_compute_cost_inr)}
-                    <span className="text-xs font-normal"> / mo</span>
+                    <span className="text-xs font-normal text-[#92929A]"> / mo</span>
                   </div>
-                  <div className="mt-1 font-sans text-[var(--cw-ink-primary)]">
+                  <div className="mt-1 font-sans text-[#C4C4CC]">
                     {result.monthly_instance_hours_720h.toLocaleString("en-IN")} inst-hrs · Headroom/floor cost:{" "}
-                    <span className="font-tabular font-medium">
+                    <span className="font-tabular font-medium text-[#F28759]">
                       {formatINR(result.elastic_overprovisioning_waste_inr)}
                     </span>
                   </div>
                 </div>
 
-                <div className="rounded-[4px] border border-[var(--cw-border-subtle)] bg-[var(--cw-canvas)] p-4">
-                  <div className="font-sans text-[11px] font-semibold uppercase tracking-wider text-[var(--cw-ink-tertiary)]">
+                <div className="rounded-[12px] border border-[#A52BE2]/35 bg-[#A52BE2]/10 p-4">
+                  <div className="font-sans text-[11px] font-semibold uppercase tracking-wider text-[#C97DF5]">
                     {result.model_code === "paas"
                       ? "Static PaaS Reference"
                       : "Static Reserved Fleet (40% Discount)"}
                   </div>
-                  <div className="mt-1.5 text-xl font-semibold text-[var(--cw-ink-primary)]">
+                  <div className="mt-1.5 text-xl font-semibold text-[#F5F5F5]">
                     {formatINR(result.fixed_reserved_monthly_compute_cost_inr)}
-                    <span className="text-xs font-normal text-[var(--cw-ink-tertiary)]"> / mo</span>
+                    <span className="text-xs font-normal text-[#92929A]"> / mo</span>
                   </div>
-                  <div className="mt-1 font-sans text-[var(--cw-ink-secondary)]">
+                  <div className="mt-1 font-sans text-[#92929A]">
                     Zero cold-start lag across all 720 committed monthly hours
                   </div>
                 </div>
@@ -332,56 +329,62 @@ export function ElasticityView() {
             <Card className="lg:col-span-7">
               <CardHeader>
                 <CardEyebrow>Throughput vs. Provisioned Ceiling</CardEyebrow>
-                <CardTitle className="font-editorial text-xl font-normal">
-                  Hourly Demand RPS vs. Raw &amp; 70% Target Capacity
-                </CardTitle>
+                <CardTitle>Hourly Demand RPS vs. Raw &amp; 70% Target Capacity</CardTitle>
                 <CardDescription>
-                  When demand crosses the 70% target line, new instances begin provisioning and arrive after {result.scale_up_delay_hours} hour(s).
+                  When demand crosses the 70% target line, new instances boot and serve traffic starting after {result.scale_up_delay_hours} hour(s).
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="h-76 w-full font-tabular text-xs">
                   <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={result.hourly_points}>
-                      <CartesianGrid stroke="#D8D3C6" strokeDasharray="3 3" />
+                      <CartesianGrid stroke="#222228" strokeDasharray="3 3" />
                       <XAxis
                         dataKey="hour"
                         tickFormatter={(h) => `${String(h).padStart(2, "0")}h`}
-                        tick={{ fill: "#4E5550", fontSize: 11 }}
+                        tick={{ fill: "#92929A", fontSize: 11 }}
+                        axisLine={{ stroke: "#27272A" }}
+                        tickLine={false}
                       />
-                      <YAxis tick={{ fill: "#4E5550", fontSize: 11 }} unit=" RPS" />
+                      <YAxis
+                        tick={{ fill: "#92929A", fontSize: 11 }}
+                        axisLine={false}
+                        tickLine={false}
+                        unit=" RPS"
+                      />
                       <Tooltip
                         labelFormatter={(h) => formatHourLabel(Number(h))}
                         contentStyle={{
-                          backgroundColor: "#FAF8F3",
-                          borderColor: "#BBB4A3",
-                          borderRadius: "4px",
+                          backgroundColor: "#16161B",
+                          borderColor: "#2E2E36",
+                          borderRadius: "10px",
+                          color: "#F5F5F5",
                           fontSize: "12px",
                         }}
                       />
-                      <Legend wrapperStyle={{ fontSize: "11px" }} />
+                      <Legend wrapperStyle={{ fontSize: "11px", color: "#C4C4CC" }} />
                       <Area
                         type="stepAfter"
                         dataKey="provisioned_capacity_rps"
                         name="Elastic Raw Capacity"
-                        fill="#E3EAE6"
-                        stroke="#263C32"
+                        fill="rgba(22, 121, 212, 0.16)"
+                        stroke="#1679D4"
                         strokeWidth={1.8}
                       />
                       <Line
                         type="stepAfter"
                         dataKey="fixed_capacity_rps"
                         name="Fixed Peak Capacity"
-                        stroke="#5E6560"
+                        stroke="#65656E"
                         strokeDasharray="2 3"
-                        strokeWidth={1.4}
+                        strokeWidth={1.5}
                         dot={false}
                       />
                       <Line
                         type="stepAfter"
                         dataKey="target_capacity_rps"
                         name="Target Ceiling (70%)"
-                        stroke="#8B693D"
+                        stroke="#A52BE2"
                         strokeDasharray="4 4"
                         strokeWidth={1.8}
                         dot={false}
@@ -390,9 +393,9 @@ export function ElasticityView() {
                         type="monotone"
                         dataKey="demand_rps"
                         name="Traffic Demand (RPS)"
-                        stroke="#994933"
-                        strokeWidth={2.4}
-                        dot={{ r: 2.5 }}
+                        stroke="#E56B35"
+                        strokeWidth={2.5}
+                        dot={{ r: 2.5, fill: "#E56B35" }}
                       />
                     </ComposedChart>
                   </ResponsiveContainer>
@@ -403,46 +406,52 @@ export function ElasticityView() {
             <Card className="lg:col-span-5">
               <CardHeader>
                 <CardEyebrow>Provisioning Lag Telemetry</CardEyebrow>
-                <CardTitle className="font-editorial text-xl font-normal">
-                  Active vs. Desired Instances
-                </CardTitle>
+                <CardTitle>Active vs. Desired Instances</CardTitle>
                 <CardDescription>
-                  Illustrates the {result.scale_up_delay_hours}-hour provisioning offset during sudden upward surges.
+                  Illustrates the {result.scale_up_delay_hours}-hour provisioning offset during upward traffic surges.
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="h-76 w-full font-tabular text-xs">
                   <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={result.hourly_points}>
-                      <CartesianGrid stroke="#D8D3C6" strokeDasharray="3 3" />
+                      <CartesianGrid stroke="#222228" strokeDasharray="3 3" />
                       <XAxis
                         dataKey="hour"
                         tickFormatter={(h) => `${String(h).padStart(2, "0")}h`}
-                        tick={{ fill: "#4E5550", fontSize: 11 }}
+                        tick={{ fill: "#92929A", fontSize: 11 }}
+                        axisLine={{ stroke: "#27272A" }}
+                        tickLine={false}
                       />
-                      <YAxis allowDecimals={false} tick={{ fill: "#4E5550", fontSize: 11 }} />
+                      <YAxis
+                        allowDecimals={false}
+                        tick={{ fill: "#92929A", fontSize: 11 }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
                       <Tooltip
                         labelFormatter={(h) => formatHourLabel(Number(h))}
                         contentStyle={{
-                          backgroundColor: "#FAF8F3",
-                          borderColor: "#BBB4A3",
-                          borderRadius: "4px",
+                          backgroundColor: "#16161B",
+                          borderColor: "#2E2E36",
+                          borderRadius: "10px",
+                          color: "#F5F5F5",
                           fontSize: "12px",
                         }}
                       />
-                      <Legend wrapperStyle={{ fontSize: "11px" }} />
+                      <Legend wrapperStyle={{ fontSize: "11px", color: "#C4C4CC" }} />
                       <Bar
                         dataKey="active_instances"
                         name="Active Instances"
-                        fill="#263C32"
-                        radius={[2, 2, 0, 0]}
+                        fill="#E56B35"
+                        radius={[4, 4, 0, 0]}
                       />
                       <Line
                         type="stepAfter"
                         dataKey="desired_instances"
                         name="Desired Instances"
-                        stroke="#8B693D"
-                        strokeWidth={2}
+                        stroke="#A52BE2"
+                        strokeWidth={2.2}
                         dot={false}
                       />
                     </ComposedChart>
@@ -456,53 +465,63 @@ export function ElasticityView() {
           <Card>
             <CardHeader>
               <CardEyebrow>Hourly Simulation Ledger</CardEyebrow>
-              <CardTitle className="font-editorial text-xl font-normal">
-                24-Hour Provisioning, Utilization &amp; SLA Audit
-              </CardTitle>
+              <CardTitle>24-Hour Provisioning, Utilization &amp; SLA Audit</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="overflow-x-auto rounded-[4px] border border-[var(--cw-border-subtle)]">
+              <div className="overflow-x-auto rounded-[12px] border border-[#27272A]">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[var(--cw-border-subtle)] bg-[var(--cw-inset)] text-[10px] font-semibold uppercase tracking-wider text-[var(--cw-ink-secondary)]">
-                      <th className="px-3 py-2">Hour</th>
-                      <th className="px-3 py-2 text-right">Demand</th>
-                      <th className="px-3 py-2 text-right">Desired</th>
-                      <th className="px-3 py-2 text-right">Active</th>
-                      <th className="px-3 py-2 text-right">Pending (+1h)</th>
-                      <th className="px-3 py-2 text-right">Raw Cap</th>
-                      <th className="px-3 py-2 text-right">Utilization</th>
-                      <th className="px-3 py-2 text-right">Hourly Cost</th>
-                      <th className="px-3 py-2 text-center">State</th>
+                    <tr className="border-b border-[#27272A] bg-[#16161B] text-[10px] font-semibold uppercase tracking-wider text-[#92929A]">
+                      <th className="px-3.5 py-2.5">Hour</th>
+                      <th className="px-3.5 py-2.5 text-right">Demand</th>
+                      <th className="px-3.5 py-2.5 text-right">Desired</th>
+                      <th className="px-3.5 py-2.5 text-right">Active</th>
+                      <th className="px-3.5 py-2.5 text-right">Pending</th>
+                      <th className="px-3.5 py-2.5 text-right">Raw Cap</th>
+                      <th className="px-3.5 py-2.5 text-right">Utilization</th>
+                      <th className="px-3.5 py-2.5 text-right">Hourly Cost</th>
+                      <th className="px-3.5 py-2.5 text-center">State</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--cw-border-subtle)] font-tabular">
+                  <tbody className="divide-y divide-[#222227] font-tabular">
                     {result.hourly_points.map((pt) => (
                       <tr
                         key={pt.hour}
                         className={
                           pt.sla_breach
-                            ? "bg-[var(--cw-status-err-bg)]/50"
+                            ? "bg-red-500/10"
                             : pt.headroom_absorbed_spike
-                            ? "bg-[var(--cw-status-warn-bg)]/45"
-                            : ""
+                            ? "bg-amber-500/10"
+                            : "hover:bg-[#19191D]/50"
                         }
                       >
-                        <td className="px-3 py-2 font-medium">{formatHourLabel(pt.hour)}</td>
-                        <td className="px-3 py-2 text-right">{pt.demand_rps} RPS</td>
-                        <td className="px-3 py-2 text-right">{pt.desired_instances}</td>
-                        <td className="px-3 py-2 text-right font-semibold">{pt.active_instances}</td>
-                        <td className="px-3 py-2 text-right text-[var(--cw-ink-tertiary)]">
+                        <td className="px-3.5 py-2 font-medium text-[#F5F5F5]">
+                          {formatHourLabel(pt.hour)}
+                        </td>
+                        <td className="px-3.5 py-2 text-right text-[#C4C4CC]">
+                          {pt.demand_rps} RPS
+                        </td>
+                        <td className="px-3.5 py-2 text-right text-[#C4C4CC]">
+                          {pt.desired_instances}
+                        </td>
+                        <td className="px-3.5 py-2 text-right font-semibold text-[#F5F5F5]">
+                          {pt.active_instances}
+                        </td>
+                        <td className="px-3.5 py-2 text-right text-[#92929A]">
                           {pt.pending_scale_up_instances > 0
                             ? `+${pt.pending_scale_up_instances}`
                             : "—"}
                         </td>
-                        <td className="px-3 py-2 text-right">{pt.provisioned_capacity_rps} RPS</td>
-                        <td className="px-3 py-2 text-right">{pt.utilization_pct.toFixed(1)}%</td>
-                        <td className="px-3 py-2 text-right">
+                        <td className="px-3.5 py-2 text-right text-[#C4C4CC]">
+                          {pt.provisioned_capacity_rps} RPS
+                        </td>
+                        <td className="px-3.5 py-2 text-right text-[#C4C4CC]">
+                          {pt.utilization_pct.toFixed(1)}%
+                        </td>
+                        <td className="px-3.5 py-2 text-right text-[#F5F5F5]">
                           {formatINR(pt.hourly_compute_cost_inr)}
                         </td>
-                        <td className="px-3 py-2 text-center font-sans">
+                        <td className="px-3.5 py-2 text-center font-sans">
                           {pt.sla_breach ? (
                             <Badge tone="error">SLA Breach (−{pt.unserved_rps} RPS)</Badge>
                           ) : pt.headroom_absorbed_spike ? (

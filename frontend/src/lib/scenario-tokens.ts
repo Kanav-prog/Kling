@@ -3,21 +3,26 @@
  * Tokens are never placed in URLs, query parameters, staged exports, or public payloads.
  */
 
-const TOKEN_STORAGE_KEY = "cloudwise.creator_edit_tokens.v1";
+const TOKEN_STORAGE_KEY = "kling.creator_edit_tokens.v1";
+const LEGACY_TOKEN_KEY = "cloudwise.creator_edit_tokens.v1";
 
 function readTokenMap(): Record<string, string> {
   if (typeof window === "undefined") return {};
   try {
-    const raw = window.localStorage.getItem(TOKEN_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as unknown;
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      return parsed as Record<string, string>;
+    const merged: Record<string, string> = {};
+    for (const key of [LEGACY_TOKEN_KEY, TOKEN_STORAGE_KEY]) {
+      const raw = window.localStorage.getItem(key);
+      if (raw) {
+        const parsed = JSON.parse(raw) as unknown;
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          Object.assign(merged, parsed as Record<string, string>);
+        }
+      }
     }
+    return merged;
   } catch {
-    // Ignore storage access errors
+    return {};
   }
-  return {};
 }
 
 export function saveCreatorEditToken(scenarioId: string, editToken: string): void {

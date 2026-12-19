@@ -1,3 +1,4 @@
+import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export function PageMasthead({
@@ -12,16 +13,19 @@ export function PageMasthead({
   actions?: React.ReactNode;
 }) {
   return (
-    <header className="border-b border-[var(--cw-border-subtle)] pb-6">
+    <header className="border-b border-[#27272A] pb-6">
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div className="space-y-2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--cw-forest)]">
-            {eyebrow}
-          </p>
-          <h1 className="font-editorial text-3xl font-normal tracking-tight text-[var(--cw-ink-primary)] sm:text-4xl">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#27272A] bg-[#141418] px-3 py-1">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#E56B35]" />
+            <span className="text-[11px] font-semibold uppercase tracking-[0.11em] text-[#C4C4CC]">
+              {eyebrow}
+            </span>
+          </div>
+          <h1 className="font-display text-2xl font-semibold tracking-[-0.03em] text-[#F5F5F5] sm:text-3xl">
             {title}
           </h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-[var(--cw-ink-secondary)]">
+          <p className="max-w-2xl text-xs leading-relaxed text-[#92929A] sm:text-sm">
             {description}
           </p>
         </div>
@@ -36,39 +40,45 @@ export function KpiLedgerTile({
   value,
   subtext,
   highlight = false,
+  accent = "orange",
 }: {
   label: string;
   value: string;
   subtext?: string;
   highlight?: boolean;
+  accent?: "orange" | "purple" | "blue" | "emerald";
 }) {
+  const accentRing =
+    accent === "purple"
+      ? "border-[#A52BE2]/45 bg-gradient-to-b from-[#A52BE2]/14 to-[#111113]"
+      : accent === "blue"
+      ? "border-[#1679D4]/45 bg-gradient-to-b from-[#1679D4]/14 to-[#111113]"
+      : accent === "emerald"
+      ? "border-emerald-500/40 bg-gradient-to-b from-emerald-500/12 to-[#111113]"
+      : "border-[#E56B35]/50 bg-gradient-to-b from-[#E56B35]/15 to-[#111113]";
+
   return (
     <div
       className={cn(
-        "rounded-[6px] border p-4",
+        "rounded-[14px] border p-4 sm:p-5 transition-colors",
         highlight
-          ? "border-[var(--cw-forest)] bg-[var(--cw-forest)] text-[var(--cw-ink-on-forest)]"
-          : "border-[var(--cw-border-subtle)] bg-[var(--cw-paper)] text-[var(--cw-ink-primary)]"
+          ? accentRing
+          : "border-[#27272A] bg-[#111113] hover:border-[#34343C]"
       )}
     >
-      <div
-        className={cn(
-          "text-[11px] font-semibold uppercase tracking-[0.11em]",
-          highlight ? "text-[var(--cw-forest-border)]" : "text-[var(--cw-ink-tertiary)]"
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#92929A]">
+          {label}
+        </span>
+        {highlight && (
+          <span className="h-2 w-2 rounded-full bg-[#E56B35] shadow-[0_0_8px_#E56B35]" />
         )}
-      >
-        {label}
       </div>
-      <div className="font-tabular mt-2 text-2xl font-semibold tracking-tight">{value}</div>
+      <div className="font-tabular mt-2.5 text-xl font-semibold tracking-tight text-[#F5F5F5] sm:text-2xl">
+        {value}
+      </div>
       {subtext && (
-        <div
-          className={cn(
-            "mt-1 text-xs",
-            highlight ? "text-[#DCE5DF]" : "text-[var(--cw-ink-secondary)]"
-          )}
-        >
-          {subtext}
-        </div>
+        <div className="mt-1.5 text-xs leading-snug text-[#92929A]">{subtext}</div>
       )}
     </div>
   );
